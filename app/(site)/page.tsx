@@ -56,12 +56,7 @@ interface SaasProduct {
   /** External live domain from saas.zinotrics.com */
   externalUrl?: string;
   portfolioFeatured?: boolean;
-  stats: [
-    { label: string; value: string },
-    { label: string; value: string },
-    { label: string; value: string }
-  ];
-  chartHeights: [number, number, number, number, number];
+  stats: Array<{ label: string; value: string }>;
 }
 
 const SAAS_PRODUCTS: SaasProduct[] = [
@@ -92,8 +87,10 @@ const SAAS_PRODUCTS: SaasProduct[] = [
       { label: "Invoiced", value: "Auto VAT" },
       { label: "Billing", value: "Recurring" },
       { label: "Gateways", value: "5 Active" },
+      { label: "Estimates", value: "1-Click Quote" },
+      { label: "Expenses", value: "Tracked" },
+      { label: "Tax Reports", value: "FIRS Ready" },
     ],
-    chartHeights: [42, 65, 52, 84, 96],
   },
   {
     id: "inventory",
@@ -122,8 +119,10 @@ const SAAS_PRODUCTS: SaasProduct[] = [
       { label: "Locations", value: "Multi-Shop" },
       { label: "Terminal", value: "Fast POS" },
       { label: "Inventory", value: "Real-Time" },
+      { label: "Transfers", value: "Inter-Branch" },
+      { label: "Alerts", value: "Low Stock" },
+      { label: "Registers", value: "Daily Sync" },
     ],
-    chartHeights: [50, 72, 60, 88, 95],
   },
   {
     id: "single",
@@ -152,8 +151,10 @@ const SAAS_PRODUCTS: SaasProduct[] = [
       { label: "Portals", value: "Staff & Admin" },
       { label: "Access", value: "RBAC Scoped" },
       { label: "Ledger", value: "Unified" },
+      { label: "Privacy", value: "Toggleable" },
+      { label: "Audit", value: "Live Logs" },
+      { label: "Invoices", value: "Instant Print" },
     ],
-    chartHeights: [38, 56, 70, 76, 92],
   },
   {
     id: "custom",
@@ -182,8 +183,10 @@ const SAAS_PRODUCTS: SaasProduct[] = [
       { label: "Sales Book", value: "Daily Sheet" },
       { label: "Stock", value: "Reconciled" },
       { label: "Debtors", value: "Tracked" },
+      { label: "Stock-In", value: "Waybill Log" },
+      { label: "Cash Sales", value: "Numbered" },
+      { label: "Audits", value: "Manager Trail" },
     ],
-    chartHeights: [45, 62, 58, 82, 94],
   },
   {
     id: "retail",
@@ -212,8 +215,10 @@ const SAAS_PRODUCTS: SaasProduct[] = [
       { label: "Catalogue", value: "Live Sync" },
       { label: "Checkout", value: "Multi-Gateway" },
       { label: "Dispatch", value: "Same-Day" },
+      { label: "Search", value: "Instant" },
+      { label: "Promos", value: "Coupon Engine" },
+      { label: "Transfers", value: "Bank & Card" },
     ],
-    chartHeights: [40, 68, 55, 85, 98],
   },
   {
     id: "electronics",
@@ -242,8 +247,10 @@ const SAAS_PRODUCTS: SaasProduct[] = [
       { label: "Storefront", value: "Device Galaxy" },
       { label: "Payments", value: "Paystack / Card" },
       { label: "Delivery", value: "Nationwide" },
+      { label: "Cart", value: "Slide-Out" },
+      { label: "Warranty", value: "Verified" },
+      { label: "Receipts", value: "Order Tracked" },
     ],
-    chartHeights: [48, 66, 61, 86, 97],
   },
   {
     id: "hospitality",
@@ -272,8 +279,10 @@ const SAAS_PRODUCTS: SaasProduct[] = [
       { label: "Property", value: "Luxury Suites" },
       { label: "Bookings", value: "Instant Pass" },
       { label: "Front Desk", value: "Live Rack" },
+      { label: "Check-In", value: "QR Digital" },
+      { label: "Pricing", value: "Auto Tax" },
+      { label: "Caution", value: "Deposit Math" },
     ],
-    chartHeights: [36, 60, 50, 79, 93],
   },
   {
     id: "logistics",
@@ -302,8 +311,10 @@ const SAAS_PRODUCTS: SaasProduct[] = [
       { label: "Kiosk", value: "QR Pass" },
       { label: "Security", value: "Pre-Register" },
       { label: "Command", value: "6 Subsidiaries" },
+      { label: "Routing", value: "Host Alerts" },
+      { label: "Analytics", value: "Group P&L" },
+      { label: "Activity", value: "Audit Trail" },
     ],
-    chartHeights: [44, 59, 64, 80, 91],
   },
 ];
 
@@ -505,12 +516,12 @@ function IllustrativeArtWindow({
           </span>
         </div>
 
-        {/* 3 Mini Stat Boxes */}
-        <div className="my-2 grid grid-cols-3 gap-2">
+        {/* 6 Descriptive Stat Boxes */}
+        <div className="my-auto grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2">
           {product.stats.map((st) => (
             <div
               key={st.label}
-              className={`rounded-md border p-2 ${
+              className={`rounded-md border p-2.5 ${
                 dark
                   ? "border-neutral-800/90 bg-[#111111]"
                   : "border-neutral-200 bg-neutral-50"
@@ -532,45 +543,6 @@ function IllustrativeArtWindow({
               </strong>
             </div>
           ))}
-        </div>
-
-        {/* Bottom Skeleton Lines + Orange Bar Chart */}
-        <div className="flex items-end justify-between gap-3 pt-1">
-          <div className="flex-1 space-y-1.5">
-            <div
-              className={`h-1.5 w-full rounded-full ${
-                dark ? "bg-neutral-800" : "bg-neutral-200"
-              }`}
-            />
-            <div
-              className={`h-1.5 w-4/5 rounded-full ${
-                dark ? "bg-neutral-800/70" : "bg-neutral-200/70"
-              }`}
-            />
-            <div className="h-1.5 w-2/3 rounded-full bg-orange-500/40" />
-          </div>
-
-          <div
-            className={`flex items-end gap-1 ${
-              large ? "h-16 w-28" : "h-10 w-20"
-            }`}
-          >
-            {product.chartHeights.map((h, i) => (
-              <span
-                key={i}
-                style={{ height: `${h}%` }}
-                className={`flex-1 rounded-t ${
-                  i === product.chartHeights.length - 1
-                    ? "bg-orange-500"
-                    : i === product.chartHeights.length - 2
-                    ? "bg-orange-500/70"
-                    : dark
-                    ? "bg-neutral-700"
-                    : "bg-neutral-300"
-                }`}
-              />
-            ))}
-          </div>
         </div>
       </div>
     </div>
