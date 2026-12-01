@@ -423,8 +423,26 @@
   .bg-\[\#14142B\] h1, .bg-\[\#14142B\] h2, .bg-\[\#14142B\] h3, .bg-\[\#14142B\] h4,
   .bg-\[\#1A1A2E\] h1, .bg-\[\#1A1A2E\] h2, .bg-\[\#1A1A2E\] h3, .bg-\[\#1A1A2E\] h4,
   .bg-slate-900 h1, .bg-slate-900 h2, .bg-slate-900 h3, .bg-slate-900 h4,
-  .bg-gray-900 h1, .bg-gray-900 h2, .bg-gray-900 h3, .bg-gray-900 h4 {
-    color: #F9FAFB !important;
+  .bg-gray-900 h1, .bg-gray-900 h2, .bg-gray-900 h3, .bg-gray-900 h4,
+  .bg-neutral-900 h1, .bg-neutral-900 h2, .bg-neutral-900 h3, .bg-neutral-900 h4, .bg-neutral-900 h5, .bg-neutral-900 h6,
+  .bg-neutral-950 h1, .bg-neutral-950 h2, .bg-neutral-950 h3, .bg-neutral-950 h4, .bg-neutral-950 h5, .bg-neutral-950 h6,
+  .bg-black h1, .bg-black h2, .bg-black h3, .bg-black h4, .bg-black h5, .bg-black h6,
+  .bg-\[\#000000\] h1, .bg-\[\#000000\] h2, .bg-\[\#000000\] h3, .bg-\[\#000000\] h4, .bg-\[\#000000\] h5, .bg-\[\#000000\] h6,
+  .bg-\[\#050505\] h1, .bg-\[\#050505\] h2, .bg-\[\#050505\] h3, .bg-\[\#050505\] h4, .bg-\[\#050505\] h5, .bg-\[\#050505\] h6,
+  .bg-\[\#0A0A0A\] h1, .bg-\[\#0A0A0A\] h2, .bg-\[\#0A0A0A\] h3, .bg-\[\#0A0A0A\] h4, .bg-\[\#0A0A0A\] h5, .bg-\[\#0A0A0A\] h6,
+  .bg-\[\#111111\] h1, .bg-\[\#111111\] h2, .bg-\[\#111111\] h3, .bg-\[\#111111\] h4, .bg-\[\#111111\] h5, .bg-\[\#111111\] h6,
+  .bg-\[\#121212\] h1, .bg-\[\#121212\] h2, .bg-\[\#121212\] h3, .bg-\[\#121212\] h4, .bg-\[\#121212\] h5, .bg-\[\#121212\] h6,
+  .bg-\[\#141414\] h1, .bg-\[\#141414\] h2, .bg-\[\#141414\] h3, .bg-\[\#141414\] h4, .bg-\[\#141414\] h5, .bg-\[\#141414\] h6,
+  .bg-white .bg-black h1, .bg-white .bg-black h2, .bg-white .bg-black h3, .bg-white .bg-black h4, .bg-white .bg-black h5, .bg-white .bg-black h6,
+  .bg-white .bg-\[\#000000\] h1, .bg-white .bg-\[\#000000\] h2, .bg-white .bg-\[\#000000\] h3, .bg-white .bg-\[\#000000\] h4, .bg-white .bg-\[\#000000\] h5, .bg-white .bg-\[\#000000\] h6,
+  .bg-white .bg-\[\#050505\] h1, .bg-white .bg-\[\#050505\] h2, .bg-white .bg-\[\#050505\] h3, .bg-white .bg-\[\#050505\] h4, .bg-white .bg-\[\#050505\] h5, .bg-white .bg-\[\#050505\] h6,
+  .bg-white .bg-\[\#0A0A0A\] h1, .bg-white .bg-\[\#0A0A0A\] h2, .bg-white .bg-\[\#0A0A0A\] h3, .bg-white .bg-\[\#0A0A0A\] h4, .bg-white .bg-\[\#0A0A0A\] h5, .bg-white .bg-\[\#0A0A0A\] h6,
+  .bg-white .bg-\[\#111111\] h1, .bg-white .bg-\[\#111111\] h2, .bg-white .bg-\[\#111111\] h3, .bg-white .bg-\[\#111111\] h4, .bg-white .bg-\[\#111111\] h5, .bg-white .bg-\[\#111111\] h6,
+  .bg-white .bg-\[\#141414\] h1, .bg-white .bg-\[\#141414\] h2, .bg-white .bg-\[\#141414\] h3, .bg-white .bg-\[\#141414\] h4, .bg-white .bg-\[\#141414\] h5, .bg-white .bg-\[\#141414\] h6,
+  h1.text-white, h2.text-white, h3.text-white, h4.text-white, h5.text-white, h6.text-white,
+  .bg-white h1.text-white, .bg-white h2.text-white, .bg-white h3.text-white, .bg-white h4.text-white, .bg-white h5.text-white, .bg-white h6.text-white,
+  [class*="bg-white"] h1.text-white, [class*="bg-white"] h2.text-white, [class*="bg-white"] h3.text-white, [class*="bg-white"] h4.text-white, [class*="bg-white"] h5.text-white, [class*="bg-white"] h6.text-white {
+    color: #FFFFFF !important;
   }
 
   .bg-sidebar .text-heading,

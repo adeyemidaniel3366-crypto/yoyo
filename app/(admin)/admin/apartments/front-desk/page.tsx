@@ -17,8 +17,11 @@ import {
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { formatCurrency } from "@/lib/money";
+import { usePlatformStore } from "@/lib/platform-store";
+import { getApartmentBookings, getApartmentSuites } from "@/lib/apartments-data";
 
 interface FrontDeskRoom {
+  id: string;
   roomNo: string;
   type: string;
   guestName: string | null;
@@ -28,26 +31,59 @@ interface FrontDeskRoom {
   dailyRateKobo: number;
 }
 
-const INITIAL_ROOMS: FrontDeskRoom[] = [];
-
 export default function ApartmentsFrontDeskPage() {
-  const [rooms, setRooms] = useState<FrontDeskRoom[]>(INITIAL_ROOMS);
+  const { products: storeProducts, roomStatuses, setRoomStatus } = usePlatformStore();
   const [search, setSearch] = useState("");
   const [selectedRoom, setSelectedRoom] = useState<FrontDeskRoom | null>(null);
+  const [bookings, setBookings] = useState(() => getApartmentBookings());
+
+  React.useEffect(() => {
+    const refresh = () => setBookings(getApartmentBookings());
+    window.addEventListener("zino_apartments_bookings_update", refresh);
+    return () => window.removeEventListener("zino_apartments_bookings_update", refresh);
+  }, []);
+
+  const rooms: FrontDeskRoom[] = React.useMemo(() => {
+    const suites = getApartmentSuites();
+    return suites.map((s, idx) => {
+      const activeBkg = bookings.find(
+        (b) =>
+          (b.suiteId === s.id || b.suiteName === s.name) &&
+          b.stayStatus !== "CANCELLED" &&
+          b.stayStatus !== "CHECKED_OUT" &&
+          b.paymentStatus !== "CANCELLED"
+      );
+      const overrideStatus = roomStatuses[s.id];
+      const status: FrontDeskRoom["status"] =
+        overrideStatus ||
+        (activeBkg?.stayStatus === "CHECKED_IN"
+          ? "OCCUPIED"
+          : activeBkg
+          ? "RESERVED"
+          : "AVAILABLE");
+      return {
+        id: s.id,
+        roomNo: String(101 + idx),
+        type: s.name,
+        guestName: activeBkg?.guestName || null,
+        status,
+        checkIn: activeBkg?.checkIn || null,
+        checkOut: activeBkg?.checkOut || null,
+        dailyRateKobo: s.basePriceKobo,
+      };
+    });
+  }, [storeProducts, bookings, roomStatuses]);
 
   const toggleRoomStatus = (roomNo: string) => {
-    setRooms((prev) =>
-      prev.map((r) => {
-        if (r.roomNo !== roomNo) return r;
-        if (r.status === "OCCUPIED") {
-          return { ...r, status: "CLEANING", guestName: null, checkIn: null, checkOut: null };
-        }
-        if (r.status === "CLEANING") {
-          return { ...r, status: "AVAILABLE" };
-        }
-        return { ...r, status: "OCCUPIED", guestName: "Walk-in Guest", checkIn: "Today", checkOut: "Tomorrow" };
-      })
-    );
+    const target = rooms.find((r) => r.roomNo === roomNo);
+    if (!target) return;
+    const next =
+      target.status === "OCCUPIED"
+        ? "CLEANING"
+        : target.status === "CLEANING"
+        ? "AVAILABLE"
+        : "OCCUPIED";
+    setRoomStatus(target.id, next);
   };
 
   return (

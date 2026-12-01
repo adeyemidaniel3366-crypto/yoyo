@@ -2461,7 +2461,7 @@ export function BillstacksApp() {
         <details className="pt-2 text-xs text-gray-600 group">
           <summary className="font-semibold text-gray-700 cursor-pointer select-none">Footer Notes &amp; Bank Details</summary>
           <div className="pt-2 space-y-1 font-mono text-[11px] text-gray-500">
-            <p>Account Name: Zino One Cloud Platforms Ltd</p>
+            <p>Account Name: Ziontrics Cloud Platforms Ltd</p>
             <p>Bank: Zenith Bank PLC · Account: 1019283746</p>
           </div>
         </details>

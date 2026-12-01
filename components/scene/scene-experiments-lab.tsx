@@ -145,7 +145,7 @@ export function SceneExperimentsLab() {
 
   // --- 3. Terminal Shell State ---
   const [terminalHistory, setTerminalHistory] = useState<Array<{ cmd: string; output: string }>>([
-    { cmd: "scene status", output: "zino one Core 2026 // Lagos Hub // Status: Optimal // 162 routes operational" },
+    { cmd: "scene status", output: "Ziontrics Core 2026 // Lagos Hub // Status: Optimal // 162 routes operational" },
   ]);
   const [terminalInput, setTerminalInput] = useState("");
 
@@ -158,7 +158,7 @@ export function SceneExperimentsLab() {
     if (raw === "help") {
       out = "Available commands: 'projects', 'spaces', 'status', 'goto shop', 'goto admin', 'clear', 'about'";
     } else if (raw === "projects") {
-      out = "Active Systems: Zino One (/admin), Device Galaxy (/shop), Zino Apartments (/apartments), Top Builders (/builders), Billstacks (/billstacks), Visitors (/visit)";
+      out = "Active Systems: Ziontrics (/admin), Device Galaxy (/shop), Zino Apartments (/apartments), Top Builders (/builders), Billstacks (/billstacks), Visitors (/visit)";
     } else if (raw === "spaces") {
       out = "Spaces: 01. About, 02. Projects, 03. Experiments Lab, 04. Internet Portals, 05. Archive";
     } else if (raw === "status") {

@@ -18,6 +18,7 @@ interface PlatformUser {
 }
 
 const USERS: PlatformUser[] = [];
+const ADMIN_USERS_KEY = "zino_admin_users_prod_v1";
 
 export default function UsersManagementPage() {
   const [users, setUsers] = useState<PlatformUser[]>(USERS);
@@ -31,6 +32,23 @@ export default function UsersManagementPage() {
     service: "SPARK",
     createdAt: new Date().toISOString().slice(0, 10),
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(ADMIN_USERS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setUsers(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const persistUsers = (next: PlatformUser[]) => {
+    setUsers(next);
+    try {
+      window.localStorage.setItem(ADMIN_USERS_KEY, JSON.stringify(next));
+    } catch {}
+  };
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -52,14 +70,14 @@ export default function UsersManagementPage() {
       createdAt: newStaff.createdAt,
     };
 
-    setUsers([created, ...users]);
+    persistUsers([created, ...users]);
     setInviteModalOpen(false);
     setNewStaff({ name: "", email: "", role: "STORE_MANAGER", service: "SPARK", createdAt: new Date().toISOString().slice(0, 10) });
     showToast(`Staff invitation sent to ${created.email}`);
   };
 
   const handleDeleteUser = (u: PlatformUser) => {
-    setUsers((prev) => prev.filter((item) => item.id !== u.id));
+    persistUsers(users.filter((item) => item.id !== u.id));
     showToast(`Removed user account ${u.name} (${u.email})`);
   };
 

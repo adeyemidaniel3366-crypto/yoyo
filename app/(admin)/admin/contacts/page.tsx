@@ -152,6 +152,23 @@ export default function ContactsDirectoryPage() {
 
   const [contactsList, setContactsList] = useState<ContactRow[]>(initialContactsData);
 
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("zino_admin_contacts_prod_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setContactsList(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const persistContacts = (next: ContactRow[]) => {
+    setContactsList(next);
+    try {
+      window.localStorage.setItem("zino_admin_contacts_prod_v1", JSON.stringify(next));
+    } catch {}
+  };
+
   const handleAddContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newContact.name.trim() || !newContact.phone.trim()) return;
@@ -167,7 +184,7 @@ export default function ContactsDirectoryPage() {
       totalOwedKobo: 0,
       lastActivity: "Just now",
     };
-    setContactsList([created, ...contactsList]);
+    persistContacts([created, ...contactsList]);
     setAddModalOpen(false);
     setNewContact({ name: "", phone: "", email: "", type: "Customer", location: "Lagos", source: ServiceSlug.BUILDERS });
     showToast(`Added contact "${created.name}" successfully.`);
@@ -187,7 +204,7 @@ export default function ContactsDirectoryPage() {
       lastActivity: "Payment Today",
     };
 
-    setContactsList(contactsList.map((c) => (c.id === updated.id ? updated : c)));
+    persistContacts(contactsList.map((c) => (c.id === updated.id ? updated : c)));
     setSelectedContact(updated);
 
     recordTransaction({
@@ -342,33 +359,20 @@ export default function ContactsDirectoryPage() {
                 Linked Activity Records
               </h5>
 
-              {/* Builders Invoices */}
-              {selectedContact.sources.includes(ServiceSlug.BUILDERS) && (
-                <div className="p-3.5 rounded-xl border border-border bg-white space-y-2">
+              {selectedContact.sources.map((src) => (
+                <div key={src} className="p-3.5 rounded-xl border border-border bg-white space-y-2">
                   <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="font-bold text-heading">Top Builders Invoices</span>
-                    <SourceBadge source={ServiceSlug.BUILDERS} size="sm" />
+                    <span className="font-bold text-heading">Linked Service Activity</span>
+                    <SourceBadge source={src} size="sm" />
                   </div>
                   <div className="flex items-center justify-between py-1 text-muted">
-                    <span>INV-000104 · 13/07/2026</span>
-                    <span className="font-bold text-rose-600">₦281,300 (Unpaid)</span>
+                    <span>Total Recorded Spend</span>
+                    <span className="font-bold text-emerald-600">
+                      {formatCurrency(selectedContact.totalSpentKobo)}
+                    </span>
                   </div>
                 </div>
-              )}
-
-              {/* Apartments Bookings */}
-              {selectedContact.sources.includes(ServiceSlug.APARTMENTS) && (
-                <div className="p-3.5 rounded-xl border border-border bg-white space-y-2">
-                  <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="font-bold text-heading">Apartment Bookings</span>
-                    <SourceBadge source={ServiceSlug.APARTMENTS} size="sm" />
-                  </div>
-                  <div className="flex items-center justify-between py-1 text-muted">
-                    <span>ZINO-482091 · Deluxe Studio</span>
-                    <span className="font-bold text-emerald-600">₦30,000 (Paid)</span>
-                  </div>
-                </div>
-              )}
+              ))}
             </div>
           </div>
         )}

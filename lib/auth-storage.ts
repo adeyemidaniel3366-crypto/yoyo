@@ -281,12 +281,18 @@ export interface StaffCredential {
   name: string;
   username: string; // login identifier e.g. "chinedu.eze" or "chinedu.eze@zinogroup.com"
   email: string;
+  phone?: string;
   password: string;
   role: string;
   department: string;
   subsidiary?: StaffSubsidiaryAccess;
   branch: string;
+  employmentType?: "FULL_TIME" | "PART_TIME" | "CONTRACT" | "SHIFT";
   pin: string;
+  pinActive?: boolean;
+  accessCardId?: string;
+  clockInToday?: string | null;
+  joinedDate?: string;
   status: "ACTIVE" | "ON_LEAVE" | "OFF_DUTY" | "SUSPENDED";
   createdAt: string;
 }
@@ -375,6 +381,23 @@ export function resetAuthStorageForTesting(): void {
   }
 }
 
+export function deleteStaffCredential(idOrStaffCode: string): boolean {
+  const list = getStaffCredentials();
+  const clean = idOrStaffCode.trim().toLowerCase();
+  const updated = list.filter(
+    (s) =>
+      s.id.toLowerCase() !== clean &&
+      s.staffCode.toLowerCase() !== clean &&
+      s.email.toLowerCase() !== clean
+  );
+  if (updated.length === list.length) return false;
+  memoryStaffCredentials = updated;
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(STAFF_CREDENTIALS_KEY, JSON.stringify(updated));
+  }
+  return true;
+}
+
 export function verifyStaffLogin(
   usernameOrEmail: string,
   password: string
@@ -386,5 +409,8 @@ export function verifyStaffLogin(
     const matchPass = s.password === password;
     return matchUser && matchPass;
   });
-  return matched || null;
+  if (!matched || matched.status === "SUSPENDED") {
+    return null;
+  }
+  return matched;
 }

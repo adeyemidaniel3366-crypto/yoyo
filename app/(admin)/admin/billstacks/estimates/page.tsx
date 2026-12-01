@@ -19,6 +19,7 @@ interface EstimateRow {
 }
 
 const ESTIMATES: EstimateRow[] = [];
+const BILLSTACKS_ADMIN_ESTIMATES_KEY = "zino_billstacks_admin_estimates_prod_v1";
 
 export default function BillstacksEstimatesPage() {
   const { recordTransaction } = usePlatformStore();
@@ -32,6 +33,23 @@ export default function BillstacksEstimatesPage() {
     validDays: "14",
     notes: "",
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BILLSTACKS_ADMIN_ESTIMATES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setEstimates(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const persistEstimates = (next: EstimateRow[]) => {
+    setEstimates(next);
+    try {
+      window.localStorage.setItem(BILLSTACKS_ADMIN_ESTIMATES_KEY, JSON.stringify(next));
+    } catch {}
+  };
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -59,7 +77,7 @@ export default function BillstacksEstimatesPage() {
       status: "PENDING",
     };
 
-    setEstimates([created, ...estimates]);
+    persistEstimates([created, ...estimates]);
     setModalOpen(false);
     setNewEst({ client: "", amountNaira: "", validDays: "14", notes: "" });
     showToast(`Estimate ${estimateNo} created for ${created.client}`);
@@ -67,7 +85,7 @@ export default function BillstacksEstimatesPage() {
 
   const handleConvertToInvoice = (est: EstimateRow) => {
     const invNo = `INV-${est.estimateNo.replace("EST-", "")}`;
-    setEstimates(
+    persistEstimates(
       estimates.map((item) => (item.id === est.id ? { ...item, status: "ACCEPTED" } : item))
     );
 

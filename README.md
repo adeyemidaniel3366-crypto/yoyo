@@ -125,6 +125,102 @@ All main public and admin routes were tested on the active Next.js server (`http
 
 ---
 
+## Website UI/UX Audit — 2026-12-01
+
+This audit combines browser testing of the running Next.js site with source review of the public and administrative interfaces. Route-level HTTP success does not guarantee that a page's client scripts or data-backed experience are complete.
+
+### What Is Working Well
+
+- The main public routes `/`, `/shop`, `/apartments`, `/billstacks`, `/builders`, `/spark`, and `/visit` return content successfully.
+- The homepage has clear Zino branding, a prominent value proposition, service discovery, quick actions, and a visible skip-to-main-content link.
+- The apartments page provides a strong hospitality-oriented structure, including:
+  - Check-in and check-out controls
+  - Adult and child selectors
+  - Suite category filtering
+  - Amenities and location context
+  - FAQ content and staff/login links
+- The shop has a clear Device Galaxy identity, search, category filters, deal tabs, price sorting, wishlist/cart controls, delivery information, and a persistent bottom navigation bar.
+- Public pages include useful trust elements such as delivery, warranty, payment, return, and customer-support information.
+- Mobile pages generally avoid horizontal document overflow.
+- The repository includes implemented legal pages, checkout, apartment booking, visitor check-in, cart persistence, and broad administrative workflows.
+
+### Verified Issues
+
+#### High priority
+
+1. **Device Galaxy catalog data is empty in the local runtime**
+   - `/shop` showed `0` devices and `0` matching products.
+   - Every category showed a count of `0`.
+   - The page was therefore unable to demonstrate its core product-browsing and purchasing experience.
+
+2. **Apartment catalog data is empty in the local runtime**
+   - `/apartments` showed `0` available suite types.
+   - Suite filtering and booking entry points need live apartment inventory to provide a complete guest journey.
+
+3. **Device Galaxy and Apartments JavaScript chunks may fail to load**
+   - Browser testing observed missing Next.js chunk responses and `ERR_ABORTED` for the `/shop` and `/apartments` page scripts.
+   - This can result in a hydration or chunk-load error after the server-rendered HTML has loaded.
+
+4. **Protected admin route is unavailable to unauthenticated users**
+   - `/admin` redirects unauthenticated browsers to `/login`.
+   - This is expected security behavior, but the admin experience could not be verified without valid credentials.
+
+#### Medium priority
+
+- The shop pushes its catalog too far down on a mobile viewport because the flash-sale banner, header, search field, and large hero precede the catalog.
+- Many category, deal, price, and sort controls remain visible when no products exist, creating unnecessary cognitive load.
+- The shop bottom navigation can obscure content near the bottom of the viewport.
+- Cross-service visual language is not fully unified. Public and admin sections use substantially different fonts, palettes, spacing, radii, shadows, cards, and controls.
+- Loading, empty, error, and success states are inconsistent across API-backed experiences.
+- Native form controls and submit-time validation provide less consistent feedback than a shared validated form pattern.
+- Long tables, dashboards, charts, and image-heavy sections need stronger mobile fallbacks and responsive behavior.
+- API-backed experiences need visible loading progress and better recovery guidance for failed or unavailable data.
+
+### Source-Review Findings
+
+The following areas are supported by code inspection and should be treated as prioritized UI/UX recommendations:
+
+- Establish shared design tokens and reusable components for buttons, inputs, cards, badges, modals, drawers, toasts, empty states, and loading skeletons.
+- Consolidate visual themes through a small set of service-aware theme variables while preserving appropriate brand differentiation.
+- Use a consistent heading hierarchy, line-height scale, content width, spacing scale, and border-radius scale.
+- Replace custom one-off interactions with shared modal and toast behavior.
+- Add explicit inline validation and accessible labels to forms.
+- Add text alternatives and summaries for charts and meaningful images.
+- Improve keyboard focus visibility and modal/drawer focus management.
+- Respect `prefers-reduced-motion` for animated, canvas, tour, and particle-based experiences.
+- Add mobile table-to-card patterns instead of horizontal scrolling wherever possible.
+- Add breadcrumbs or a persistent "back" affordance to deep administrative pages.
+- Add a clearer mobile entry point to command/search functionality.
+- Show loading, partial-result, and retry states instead of silent fallback or blank product lists.
+- Split heavy route-level experiences such as charts, canvases, and rich editors into dynamically loaded components.
+
+### Recommended Actions
+
+#### Immediate
+
+1. Verify Prisma/PostgreSQL configuration and seed or import live apartment and shop catalog data.
+2. Confirm the Next.js chunk manifest and rebuild the application; investigate why `/shop` and `/apartments` page chunks return HTML or 404 responses.
+3. Add actionable empty states for empty products and suites, distinguishing configuration issues from temporarily unavailable inventory.
+4. Ensure all catalog records provide working images, valid prices, stock status, and primary call-to-action states.
+
+#### Short term
+
+1. Reorder the mobile shop so search and a visible catalog entry point appear above long promotional content.
+2. Add catalog and suite skeleton loaders, API failure recovery, and retry actions.
+3. Standardize toast, modal, form, validation, and pagination behavior across public and admin pages.
+4. Add breadcrumbs and preserve scroll/filter state on deep admin and catalog pages.
+5. Use mobile card layouts for room, product, invoice, sales, and activity lists.
+
+#### Longer term
+
+1. Create a documented cross-platform design system with accessibility requirements.
+2. Add automated browser smoke tests for public routes and protected-route redirects.
+3. Add automated responsive visual checks at mobile, tablet, and desktop sizes.
+4. Audit WCAG contrast, keyboard operation, screen-reader labels, touch targets, and reduced-motion behavior.
+5. Add dashboard personalization or progressive disclosure for the heavily populated executive dashboard.
+
+---
+
 ## Development & Build Commands
 
 ```bash

@@ -14,6 +14,7 @@ import {
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { NumberInput } from "@/components/ui/number-input";
+import { APARTMENT_STORAGE_KEYS } from "@/lib/apartments-data";
 
 export default function ApartmentSetupPage() {
   const [saved, setSaved] = useState(false);
@@ -23,14 +24,30 @@ export default function ApartmentSetupPage() {
     checkInTime: "14:00",
     checkOutTime: "11:00",
     taxPercentage: "10.0",
-    cautionFeeNgn: "50000",
+    cautionFeeNgn: "20000",
     wifiSsid: "Zino_Apartments_Guest_5G",
-    wifiPassword: "zinoluxurystay",
+    wifiPassword: "",
     cancellationPolicy: "Full refund up to 24 hours prior to check-in date.",
   });
 
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(APARTMENT_STORAGE_KEYS.SETUP);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          setSettings((prev) => ({ ...prev, ...parsed }));
+        }
+      }
+    } catch {}
+  }, []);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      window.localStorage.setItem(APARTMENT_STORAGE_KEYS.SETUP, JSON.stringify(settings));
+      window.dispatchEvent(new Event("zino_apartments_update"));
+    } catch {}
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };

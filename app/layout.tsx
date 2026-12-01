@@ -3,9 +3,9 @@ import "./globals.css";
 import { PLATFORM_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "zino one — Personal Digital Environment & Creative Studio",
+  title: "Ziontrics — Advanced Technology & Enterprise Suite",
   description:
-    "A personal digital world, creative engineering hub, software projects environment, and internet gateway by Zino company.",
+    "Business software, digital commerce, hospitality, and custom enterprise technology solutions by Ziontrics.",
 };
 
 export default function RootLayout({

@@ -99,37 +99,40 @@ export default function ApartmentReportsPage() {
       {/* Revenue Breakdown by Suite Type */}
       <div className="bg-white rounded-2xl border border-border p-6 shadow-2xs space-y-4">
         <h3 className="text-sm font-bold text-heading">Revenue Contribution by Room Category</h3>
-        <div className="space-y-4">
-          <div>
-            <div className="flex justify-between text-xs font-semibold mb-1">
-              <span>Deluxe Studio Suite (₦30,000/night)</span>
-              <span className="font-bold text-heading">₦4,800,000 (48.5%)</span>
-            </div>
-            <div className="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden">
-              <div className="bg-apartment h-full rounded-full" style={{ width: "48.5%" }} />
-            </div>
+        {suites.length === 0 ? (
+          <p className="text-xs text-muted py-4">
+            No apartment suites or bookings recorded yet. Revenue contribution by suite will appear here as bookings are confirmed.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {suites.map((s) => {
+              const rateKobo = "priceKobo" in s ? s.priceKobo : "basePriceKobo" in s ? s.basePriceKobo : 0;
+              const suiteRevKobo = bookings
+                .filter(
+                  (b) =>
+                    (b.suiteId === s.id || b.suiteName === s.name) &&
+                    (b.paymentStatus === "PAID" || b.paymentStatus === "CONFIRMED")
+                )
+                .reduce((sum, b) => sum + (b.totalKobo || 0), 0);
+              const pct = totalRevenueKobo > 0 ? Math.min(100, Number(((suiteRevKobo / totalRevenueKobo) * 100).toFixed(1))) : 0;
+              return (
+                <div key={s.id}>
+                  <div className="flex justify-between text-xs font-semibold mb-1">
+                    <span>
+                      {s.name} ({formatCurrency(rateKobo)}/night)
+                    </span>
+                    <span className="font-bold text-heading">
+                      {formatCurrency(suiteRevKobo)} ({pct}%)
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden">
+                    <div className="bg-apartment h-full rounded-full" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-          <div>
-            <div className="flex justify-between text-xs font-semibold mb-1">
-              <span>Luxury 2-Bedroom Suite (₦50,000/night)</span>
-              <span className="font-bold text-heading">₦3,500,000 (35.4%)</span>
-            </div>
-            <div className="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden">
-              <div className="bg-indigo-500 h-full rounded-full" style={{ width: "35.4%" }} />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-xs font-semibold mb-1">
-              <span>Classic Studio Apartment (₦10,000/night)</span>
-              <span className="font-bold text-heading">₦1,590,000 (16.1%)</span>
-            </div>
-            <div className="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden">
-              <div className="bg-emerald-500 h-full rounded-full" style={{ width: "16.1%" }} />
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

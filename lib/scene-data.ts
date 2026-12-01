@@ -52,7 +52,7 @@ export interface SceneArchiveItem {
 export const SCENE_ONE_PROFILE = {
   name: "Zino company",
   codename: "zino one",
-  email: "adeyemiZino3366@gmail.com",
+  email: "zinosparkng@gmail.com",
   github: "https://github.com/adeyemiZino3366-crypto",
   domain: "Personal Digital Environment & Creative Studio",
   role: "Systems Architect & Full-Stack Engineer",

@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
-import { recordPlatformTransaction, usePlatformStore } from "@/lib/platform-store";
+import {
+  recordPlatformTransaction,
+  adjustPlatformProductStock,
+  recordPlatformPaymentDue,
+  usePlatformStore,
+} from "@/lib/platform-store";
 import { formatCurrency } from "@/lib/money";
 import { NumberInput } from "@/components/ui/number-input";
 
@@ -65,7 +70,7 @@ export default function TopBuildersNewSalePage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [customer, setCustomer] = useState("Adewumi Builders");
+  const [customer, setCustomer] = useState("");
   const [isWalkIn, setIsWalkIn] = useState(false);
   const [walkInName, setWalkInName] = useState("");
   const [walkInPhone, setWalkInPhone] = useState("");
@@ -131,8 +136,14 @@ export default function TopBuildersNewSalePage() {
     try {
       const paidKobo = Math.round(Number(amountPaid || 0) * 100);
       const totalKobo = Math.round(subtotalNaira * 100);
-      const custName = isWalkIn ? walkInName || "Walk-In Customer" : customer;
+      const custName = (isWalkIn ? walkInName : customer).trim() || "Walk-In Customer";
       const itemsSummary = cart.map((i) => `${i.qty} ${i.product.unit} ${i.product.name}`).join(", ");
+
+      // Deduct sold quantities from live product inventory
+      cart.forEach((item) => {
+        adjustPlatformProductStock(item.product.code, -item.qty);
+      });
+
       const inv = recordPlatformTransaction({
         source: ServiceSlug.BUILDERS,
         activityType: "SALE",
@@ -145,6 +156,46 @@ export default function TopBuildersNewSalePage() {
         createdAt: saleDate,
       });
       fallbackInvoiceNo = inv.invoiceNo;
+
+      // Record outstanding debt if unpaid / partially paid
+      if (paidKobo < totalKobo) {
+        const owedKobo = totalKobo - paidKobo;
+        recordPlatformPaymentDue({
+          type: "SALES",
+          source: ServiceSlug.BUILDERS,
+          partyName: custName,
+          referenceNo: inv.invoiceNo,
+          dueAmountKobo: owedKobo,
+        });
+        try {
+          const rawDeb = window.localStorage.getItem("zino_builders_debtors_prod_v1");
+          const list = rawDeb ? JSON.parse(rawDeb) : [];
+          const arr = Array.isArray(list) ? list : [];
+          const existingIdx = arr.findIndex(
+            (d: any) => String(d.name || "").toLowerCase() === custName.toLowerCase()
+          );
+          if (existingIdx >= 0) {
+            arr[existingIdx] = {
+              ...arr[existingIdx],
+              totalOwedKobo: (arr[existingIdx].totalOwedKobo || 0) + owedKobo,
+              unpaidCount: (arr[existingIdx].unpaidCount || 0) + 1,
+            };
+          } else {
+            arr.unshift({
+              id: `deb_${Date.now()}`,
+              name: custName,
+              phone: walkInPhone || "",
+              address: "Builder Site",
+              initial: custName.charAt(0).toUpperCase(),
+              totalOwedKobo: owedKobo,
+              oldestInvoiceDate: saleDate,
+              daysAgo: 0,
+              unpaidCount: 1,
+            });
+          }
+          window.localStorage.setItem("zino_builders_debtors_prod_v1", JSON.stringify(arr));
+        } catch {}
+      }
       const res = await fetch("/api/builders/sales", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

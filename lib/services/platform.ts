@@ -279,7 +279,7 @@ export async function listUserNotifications(
         {
           id: "notif_welcome",
           source: ServiceSlug.SPARK,
-          title: "Zino One Security Active",
+          title: "Ziontrics Security Active",
           body: "Multi-tenant unified operations system active with RBAC enforcement.",
           isRead: false,
           createdAt: new Date(),

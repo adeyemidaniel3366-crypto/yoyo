@@ -29,10 +29,11 @@ import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { ChartCard } from "@/components/ui/chart-card";
 import { usePlatformStore } from "@/lib/platform-store";
+import { getStaffCredentials } from "@/lib/auth-storage";
 
 export default function VisitorManagementDashboardPage() {
   const { visitors, checkoutVisitor } = usePlatformStore();
-  const [userName, setUserName] = useState("John Doe");
+  const [userName, setUserName] = useState("Admin");
   const [visitorData, setVisitorData] = useState<{
     totalVisitors: number;
     totalPreRegisters: number;
@@ -46,13 +47,33 @@ export default function VisitorManagementDashboardPage() {
   });
 
   React.useEffect(() => {
+    let localEmpCount = getStaffCredentials().length;
+    let localPreRegCount = 0;
+    try {
+      const rawEmps = window.localStorage.getItem("zino_visitors_employees_prod_v1");
+      if (rawEmps) {
+        const parsed = JSON.parse(rawEmps);
+        if (Array.isArray(parsed)) localEmpCount = Math.max(localEmpCount, parsed.length);
+      }
+      const rawPre = window.localStorage.getItem("zino_visitors_preregisters_prod_v1");
+      if (rawPre) {
+        const parsedPre = JSON.parse(rawPre);
+        if (Array.isArray(parsedPre)) localPreRegCount = parsedPre.length;
+      }
+    } catch {}
+    setVisitorData((prev) => ({
+      ...prev,
+      totalEmployees: localEmpCount,
+      totalPreRegisters: localPreRegCount,
+    }));
+
     // Fetch authenticated user
     fetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
         if (res?.ok && res?.data) {
           const u = res.data;
-          setUserName(`${u.firstName || ""} ${u.lastName || ""}`.trim() || u.email || "Staff");
+          setUserName(`${u.firstName || ""} ${u.lastName || ""}`.trim() || u.email || "Admin");
         }
       })
       .catch(() => {});
@@ -64,10 +85,10 @@ export default function VisitorManagementDashboardPage() {
         if (res?.ok && res?.data) {
           const d = res.data;
           setVisitorData({
-            totalVisitors: d.totalVisits ?? 5,
-            totalPreRegisters: d.visitsByStatus?.find((v: any) => v.status === "EXPECTED")?.count ?? 5,
+            totalVisitors: d.totalVisits ?? 0,
+            totalPreRegisters: d.visitsByStatus?.find((v: any) => v.status === "EXPECTED")?.count ?? localPreRegCount,
             todayAttendance: d.attendanceByStatus?.reduce((acc: number, curr: any) => acc + (curr.count || 0), 0) ?? 0,
-            totalEmployees: 5,
+            totalEmployees: localEmpCount,
           });
         }
       })

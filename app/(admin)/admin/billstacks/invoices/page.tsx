@@ -31,9 +31,10 @@ interface InvoiceRow {
 }
 
 const INVOICES: InvoiceRow[] = [];
+const BILLSTACKS_ADMIN_INVOICES_KEY = "zino_billstacks_admin_invoices_prod_v1";
 
 export default function BillstacksInvoicesPage() {
-  const { recordTransaction } = usePlatformStore();
+  const { recordTransaction, invoices: storeInvoices } = usePlatformStore();
   const [invoices, setInvoices] = useState<InvoiceRow[]>(INVOICES);
   const [search, setSearch] = useState("");
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -46,6 +47,27 @@ export default function BillstacksInvoicesPage() {
     description: "Cloud Accounting & Invoicing Services",
     status: "UNPAID" as "PAID" | "UNPAID" | "OVERDUE" | "PARTIAL",
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BILLSTACKS_ADMIN_INVOICES_KEY);
+      const localList: InvoiceRow[] = raw ? JSON.parse(raw) : [];
+      const arr = Array.isArray(localList) ? localList : [];
+      const seen = new Set(arr.map((i) => i.invoiceNo));
+      const fromStore: InvoiceRow[] = storeInvoices
+        .filter((si) => si.source === ServiceSlug.BILLSTACKS && si.activityType === "INVOICE" && !seen.has(si.invoiceNo))
+        .map((si) => ({
+          id: si.id,
+          invoiceNo: si.invoiceNo,
+          client: si.customer,
+          amountKobo: si.amountKobo,
+          issueDate: si.createdAt,
+          dueDate: si.createdAt,
+          status: (si.status === "PAID" || si.status === "CONFIRMED" ? "PAID" : "UNPAID") as InvoiceRow["status"],
+        }));
+      setInvoices([...arr, ...fromStore]);
+    } catch {}
+  }, [storeInvoices]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -70,7 +92,11 @@ export default function BillstacksInvoicesPage() {
       status: newInv.status,
     };
 
-    setInvoices([created, ...invoices]);
+    const next = [created, ...invoices];
+    setInvoices(next);
+    try {
+      window.localStorage.setItem(BILLSTACKS_ADMIN_INVOICES_KEY, JSON.stringify(next));
+    } catch {}
 
     recordTransaction({
       source: ServiceSlug.BILLSTACKS,

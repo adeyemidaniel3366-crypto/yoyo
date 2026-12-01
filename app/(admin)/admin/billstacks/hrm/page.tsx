@@ -7,6 +7,7 @@ import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { formatCurrency } from "@/lib/money";
 import { usePlatformStore } from "@/lib/platform-store";
+import { getStaffCredentials } from "@/lib/auth-storage";
 
 interface EmployeePayroll {
   id: string;
@@ -21,10 +22,26 @@ const EMPLOYEES: EmployeePayroll[] = [];
 
 export default function BillstacksHrmPage() {
   const { recordTransaction } = usePlatformStore();
-  const [employees] = useState<EmployeePayroll[]>(EMPLOYEES);
+  const [employees, setEmployees] = useState<EmployeePayroll[]>(EMPLOYEES);
   const [payrollModalOpen, setPayrollModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [payrollRun, setPayrollRun] = useState(false);
+
+  React.useEffect(() => {
+    const creds = getStaffCredentials();
+    if (creds.length > 0) {
+      setEmployees(
+        creds.map((c) => ({
+          id: c.id,
+          name: c.name,
+          role: c.role || "Operations Staff",
+          department: c.department || "Operations",
+          salaryKobo: 25000000,
+          status: c.status === "ON_LEAVE" ? "ON_LEAVE" : "ACTIVE",
+        }))
+      );
+    }
+  }, []);
 
   const totalPayrollKobo = employees.reduce((acc, it) => acc + it.salaryKobo, 0);
 

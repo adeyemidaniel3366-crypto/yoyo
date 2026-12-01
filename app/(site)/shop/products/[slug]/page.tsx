@@ -197,8 +197,8 @@ export default function ProductDetailPage() {
       <div className="bg-[#0B132B] text-gray-300 text-xs py-2 px-4 sm:px-8 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4 text-[11px] sm:text-xs">
-            <span>sales@devicegalaxy.com</span>
-            <span className="hidden sm:inline">+234 80 60797058</span>
+            <span>zinosparkng@gmail.com</span>
+            <span className="hidden sm:inline">+234 703 465 3678</span>
             <span className="text-amber-400 font-bold hidden md:inline">
               ⚡ Same-Day Lagos Doorstep Delivery
             </span>

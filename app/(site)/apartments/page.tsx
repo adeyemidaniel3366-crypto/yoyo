@@ -45,52 +45,17 @@ export default function ZinoApartmentsPublicPage() {
   const [activeBookingSuite, setActiveBookingSuite] = useState<ApartmentSuite | null>(null);
 
   // Search parameters
-  const [checkIn, setCheckIn] = useState("2026-11-20");
-  const [checkOut, setCheckOut] = useState("2026-11-23");
+  const [checkIn, setCheckIn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [checkOut, setCheckOut] = useState(() =>
+    new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
+  );
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Load suites directly from the Unified Platform Store so counts & details strictly match Admin/Staff catalog
+  // Load suites directly from getApartmentSuites() so custom metadata & Admin catalog stay unified
   const refreshSuites = () => {
-    const storeApartments = products.filter(
-      (p) => p.source === ServiceSlug.APARTMENTS && p.status !== "INACTIVE" && p.status !== "ARCHIVED"
-    );
-
-    const mapped: ApartmentSuite[] = storeApartments.map((p) => ({
-      id: p.id,
-      slug: p.sku ? p.sku.toLowerCase().replace(/[^a-z0-9]/g, "-") : p.id,
-      name: p.name,
-      subtitle: p.label || "Serviced Luxury Apartment",
-      category: (p.name.includes("2-Bedroom")
-        ? "2-Bedroom"
-        : p.name.includes("1-Bedroom")
-        ? "1-Bedroom"
-        : p.name.includes("Penthouse")
-        ? "Penthouse"
-        : "Studio") as ApartmentSuite["category"],
-      basePriceKobo: p.priceKobo || 3000000,
-      taxPct: 10,
-      cautionDepositKobo: 2000000,
-      adults: 2,
-      children: 1,
-      bedrooms: p.name.includes("2-Bedroom") ? 2 : 1,
-      bathrooms: p.name.includes("2-Bedroom") ? 2 : 1,
-      bedType: "1 King-Size Bed (6x6)",
-      sizeSqm: 65,
-      floor: "2nd Floor",
-      view: "Lekki Skyline View",
-      image: p.imageUrl || "",
-      gallery: p.images && p.images.length > 0 ? p.images : p.imageUrl ? [p.imageUrl] : [],
-      amenities: p.amenities || ["Sitout", "AC", "Kitchen", "WiFi", "Bath Heater", "24/7 Power"],
-      description: p.description || p.label || "Luxury apartment in Lekki Phase 1.",
-      sleepingArrangements: [{ room: "Master Bedroom", bed: "1 King-Size Bed" }],
-      rules: ["Check-in: 2:00 PM", "Check-out: 11:00 AM", "Refundable deposit required"],
-      availableUnits: p.totalStock || 4,
-      featured: p.isFeatured ?? true,
-    }));
-
-    setSuites(mapped);
+    setSuites(getApartmentSuites());
   };
 
   useEffect(() => {
@@ -163,18 +128,18 @@ export default function ZinoApartmentsPublicPage() {
           {/* Left: Contact Info with whitespace-nowrap */}
           <div className="flex flex-wrap items-center gap-4 sm:gap-6 font-mono">
             <a
-              href="tel:+2348060797058"
+              href="tel:+2347034653678"
               className="inline-flex items-center gap-1.5 text-slate-300 hover:text-amber-400 transition-colors whitespace-nowrap"
             >
               <Phone className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>+234 80 60797058</span>
+              <span>+234 703 465 3678</span>
             </a>
             <a
-              href="mailto:reservations@zinoapartments.com"
+              href="mailto:zinosparkng@gmail.com"
               className="hidden md:inline-flex items-center gap-1.5 text-slate-300 hover:text-amber-400 transition-colors whitespace-nowrap"
             >
               <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>reservations@zinoapartments.com</span>
+              <span>zinosparkng@gmail.com</span>
             </a>
             <span className="hidden lg:inline-flex items-center gap-1.5 text-slate-400 whitespace-nowrap">
               <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />

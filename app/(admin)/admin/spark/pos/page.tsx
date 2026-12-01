@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import { ServiceSlug, LOCATIONS } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
-import { recordPlatformTransaction, usePlatformStore } from "@/lib/platform-store";
+import {
+  recordPlatformTransaction,
+  adjustPlatformProductStock,
+  recordPlatformPaymentDue,
+  usePlatformStore,
+} from "@/lib/platform-store";
 import { formatCurrency } from "@/lib/money";
 
 interface SparkProduct {
@@ -119,6 +124,12 @@ export default function ZinoSparkPosPage() {
       const paidKobo = amountPaidKobo !== "" ? Number(amountPaidKobo) : totalKobo;
       const itemsSummary = cart.map((i) => `${i.qty}× ${i.product.name}`).join(", ");
       const locName = LOCATIONS.find((l) => l.id === selectedLocation)?.name || "Medical Road";
+
+      // Deduct sold quantities from live product inventory
+      cart.forEach((item) => {
+        adjustPlatformProductStock(item.product.sku, -item.qty);
+      });
+
       const inv = recordPlatformTransaction({
         source: ServiceSlug.SPARK,
         activityType: "SALE",
@@ -130,6 +141,16 @@ export default function ZinoSparkPosPage() {
         actor: `Cashier (${locName})`,
         createdAt: saleDate,
       });
+
+      if (paidKobo < totalKobo) {
+        recordPlatformPaymentDue({
+          type: "SALES",
+          source: ServiceSlug.SPARK,
+          partyName: customer,
+          referenceNo: inv.invoiceNo,
+          dueAmountKobo: totalKobo - paidKobo,
+        });
+      }
       const res = await fetch("/api/spark/sales", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

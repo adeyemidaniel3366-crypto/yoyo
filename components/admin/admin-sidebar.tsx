@@ -89,23 +89,15 @@ export function AdminSidebar({
         {/* Top Logo Mark + Wordmark */}
         <div className="h-16 flex items-center justify-between px-5 border-b border-[#222244] shrink-0">
           <Link href="/admin" className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-white p-1 flex items-center justify-center shadow-md overflow-hidden shrink-0">
+            <div className="h-10 rounded-lg bg-[#121417] px-2 py-1 flex items-center justify-center shadow-md overflow-hidden shrink-0">
               <Image
-                src="/logos/zino-logo.png"
-                alt="Zino One Platform Logo"
-                width={36}
+                src="/logos/ziontrics-logo.png"
+                alt="Ziontrics Platform Logo"
+                width={130}
                 height={36}
-                className="w-full h-full object-contain"
+                className="h-8 w-auto object-contain"
                 priority
               />
-            </div>
-            <div>
-              <span className="font-extrabold text-white text-lg tracking-tight block leading-tight">
-                {PLATFORM_NAME}
-              </span>
-              <span className="text-[10px] text-gray-400 font-medium tracking-widest uppercase block">
-                Unified Business
-              </span>
             </div>
           </Link>
 

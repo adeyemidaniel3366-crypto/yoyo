@@ -16,6 +16,8 @@ import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatCurrency } from "@/lib/money";
+import { usePlatformStore } from "@/lib/platform-store";
+import { GALAXY_STORAGE_KEYS } from "@/lib/shop-data";
 
 interface Order {
   id: string;
@@ -30,11 +32,71 @@ interface Order {
   date: string;
 }
 
-const ORDERS: Order[] = [];
-
 export default function GalaxyOrdersPage() {
-  const [orders, setOrders] = useState<Order[]>(ORDERS);
+  const { invoices } = usePlatformStore();
+  const [statusMap, setStatusMap] = useState<Record<string, Order["status"]>>({});
+  const [apiOrders, setApiOrders] = useState<Order[]>([]);
   const [search, setSearch] = useState("");
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(GALAXY_STORAGE_KEYS.ORDERS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") setStatusMap(parsed);
+      }
+    } catch {}
+
+    fetch("/api/galaxy/orders")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.ok && Array.isArray(res.data)) {
+          setApiOrders(
+            res.data.map((ord: any) => ({
+              id: ord.id,
+              orderNo: ord.orderNo,
+              customer: ord.contact?.name || ord.guestName || "Customer",
+              phone: ord.contact?.phone || "",
+              itemsSummary: Array.isArray(ord.items)
+                ? ord.items.map((it: any) => `${it.qty}× ${it.name || "Device"}`).join(", ")
+                : "Storefront Order",
+              amountKobo: ord.totalKobo || 0,
+              deliveryMethod: ord.location || "Lagos Dispatch",
+              status: ord.status || "CONFIRMED",
+              paymentStatus: ord.paymentStatus === "PAID" ? "PAID" : "PENDING",
+              date: typeof ord.createdAt === "string" ? ord.createdAt.slice(0, 10) : "Today",
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const orders = React.useMemo(() => {
+    const storeOrders: Order[] = invoices
+      .filter((inv) => inv.source === ServiceSlug.GALAXY)
+      .map((inv) => ({
+        id: inv.id,
+        orderNo: inv.invoiceNo,
+        customer: inv.customer,
+        phone: "",
+        itemsSummary: inv.activitySummary.replace(/^Device Galaxy Online Order —\s*/i, ""),
+        amountKobo: inv.amountKobo,
+        deliveryMethod: inv.location || "Lagos Dispatch",
+        status: statusMap[inv.invoiceNo] || (inv.status === "PAID" ? "CONFIRMED" : "PENDING"),
+        paymentStatus: inv.status === "PAID" ? "PAID" : "PENDING",
+        date: inv.createdAt,
+      }));
+
+    const seen = new Set(storeOrders.map((o) => o.orderNo));
+    const merged = [...storeOrders];
+    apiOrders.forEach((ao) => {
+      if (!seen.has(ao.orderNo)) {
+        merged.push({ ...ao, status: statusMap[ao.orderNo] || ao.status });
+      }
+    });
+    return merged;
+  }, [invoices, apiOrders, statusMap]);
 
   const filtered = orders.filter(
     (o) =>
@@ -43,9 +105,13 @@ export default function GalaxyOrdersPage() {
   );
 
   const updateStatus = (id: string, next: Order["status"]) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === id ? { ...o, status: next } : o))
-    );
+    const target = orders.find((o) => o.id === id);
+    const key = target?.orderNo || id;
+    const updatedMap = { ...statusMap, [key]: next };
+    setStatusMap(updatedMap);
+    try {
+      window.localStorage.setItem(GALAXY_STORAGE_KEYS.ORDERS, JSON.stringify(updatedMap));
+    } catch {}
   };
 
   return (

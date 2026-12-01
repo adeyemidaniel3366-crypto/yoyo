@@ -58,8 +58,8 @@ export function SceneNavigation({
           <Link href="#hero" className="flex items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shadow-xs overflow-hidden group-hover:scale-105 transition-all">
               <Image
-                src="/logos/zino-logo.png"
-                alt="zino one logo"
+                src="/logos/ziontrics-logo.png"
+                alt="Ziontrics logo"
                 width={40}
                 height={40}
                 className="w-full h-full object-contain"
@@ -68,7 +68,7 @@ export function SceneNavigation({
             </div>
             <div>
               <span className="font-bold text-sm tracking-tight text-black block leading-none">
-                zino one
+                Ziontrics
               </span>
               <span className="text-[11px] font-mono text-blue-600 block mt-0.5">
                 Zino company

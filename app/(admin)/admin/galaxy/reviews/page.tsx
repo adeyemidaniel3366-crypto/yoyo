@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Star, CheckCircle2, ArrowLeft, Check, X } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
+import { GALAXY_STORAGE_KEYS } from "@/lib/shop-data";
 
 interface ProductReview {
   id: string;
@@ -21,10 +22,24 @@ const REVIEWS: ProductReview[] = [];
 export default function GalaxyReviewsPage() {
   const [reviews, setReviews] = useState<ProductReview[]>(REVIEWS);
 
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(GALAXY_STORAGE_KEYS.REVIEWS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setReviews(parsed);
+      }
+    } catch {}
+  }, []);
+
   const toggleApproval = (id: string) => {
-    setReviews((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, approved: !r.approved } : r))
-    );
+    setReviews((prev) => {
+      const next = prev.map((r) => (r.id === id ? { ...r, approved: !r.approved } : r));
+      try {
+        window.localStorage.setItem(GALAXY_STORAGE_KEYS.REVIEWS, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
   };
 
   return (

@@ -99,40 +99,7 @@ export default function ApartmentRoomsPage() {
   ];
 
   useEffect(() => {
-    const storeApts = storeProducts.filter((p) => p.source === ServiceSlug.APARTMENTS);
-    const mapped: ApartmentSuite[] = storeApts.map((p) => ({
-      id: p.id,
-      slug: p.sku.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-      name: p.name,
-      subtitle: p.label || "Serviced Luxury Apartment",
-      category: (p.name.includes("2-Bedroom")
-        ? "2-Bedroom"
-        : p.name.includes("1-Bedroom")
-        ? "1-Bedroom"
-        : p.name.includes("Penthouse")
-        ? "Penthouse"
-        : "Studio") as ApartmentSuite["category"],
-      basePriceKobo: p.priceKobo || 3000000,
-      taxPct: 10,
-      cautionDepositKobo: 2000000,
-      adults: 2,
-      children: 1,
-      bedrooms: p.name.includes("2-Bedroom") ? 2 : 1,
-      bathrooms: p.name.includes("2-Bedroom") ? 2 : 1,
-      bedType: "1 King-Size Bed (6x6)",
-      sizeSqm: 65,
-      floor: "2nd Floor",
-      view: "Lekki Skyline View",
-      image: p.imageUrl || "",
-      gallery: p.images && p.images.length > 0 ? p.images : p.imageUrl ? [p.imageUrl] : [],
-      amenities: p.amenities || ["Sitout", "AC", "Kitchen", "Bath Heater", "Fiber WiFi", "24/7 Power"],
-      description: p.description || p.label || "Luxury apartment in Lekki Phase 1.",
-      sleepingArrangements: [{ room: "Master Bedroom", bed: "1 King-Size Bed" }],
-      rules: ["Check-in: 2:00 PM", "Check-out: 11:00 AM", "Refundable deposit required"],
-      availableUnits: p.totalStock || 4,
-      featured: p.isFeatured ?? true,
-    }));
-    setSuites(mapped);
+    setSuites(getApartmentSuites());
   }, [storeProducts]);
 
   const openCreateModal = () => {

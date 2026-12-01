@@ -1116,7 +1116,7 @@ export function RolePermissionsMatrixView({ showToast }: { showToast: (msg: stri
 
 export function EmailSettingsView({ showToast }: { showToast: (msg: string) => void }) {
   const [senderName, setSenderName] = useState("Billstacks Billing");
-  const [replyEmail, setReplyEmail] = useState("billing@zinoone.com");
+  const [replyEmail, setReplyEmail] = useState("zinosparkng@gmail.com");
   const [autoSend, setAutoSend] = useState(true);
 
   return (

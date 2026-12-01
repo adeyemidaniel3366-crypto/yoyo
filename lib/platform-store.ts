@@ -733,6 +733,8 @@ export function usePlatformStore() {
     toggleRoomStatus,
     updatePaymentSettings,
     recordTransaction: recordPlatformTransaction,
+    adjustProductStock: adjustPlatformProductStock,
+    recordPaymentDue: recordPlatformPaymentDue,
   };
 }
 
@@ -766,4 +768,76 @@ export function updatePlatformInvoiceStatus(invoiceNo: string, status: string): 
 
 export function clearPlatformCart(): void {
   writeStorage(STORAGE_KEYS.CART, []);
+}
+
+/**
+ * Adjusts a product's totalStock by deltaQty (or sets it to absoluteQty if provided)
+ * and automatically updates its stock status (ACTIVE / LOW_STOCK / OUT_OF_STOCK).
+ */
+export function adjustPlatformProductStock(
+  skuOrId: string,
+  deltaQty: number,
+  absoluteQty?: number
+): UnifiedProduct | null {
+  if (!skuOrId) return null;
+  const clean = skuOrId.trim().toLowerCase();
+  const current = readProductsStorage();
+  let matched: UnifiedProduct | null = null;
+
+  const updated = current.map((p) => {
+    if (
+      p.id.toLowerCase() !== clean &&
+      p.sku.toLowerCase() !== clean &&
+      p.name.toLowerCase() !== clean
+    ) {
+      return p;
+    }
+    const nextStock =
+      typeof absoluteQty === "number"
+        ? Math.max(0, Math.round(absoluteQty))
+        : Math.max(0, (p.totalStock || 0) + Math.round(deltaQty));
+    const threshold = p.lowStockAt || 3;
+    const nextStatus: UnifiedProduct["status"] =
+      p.status === "INACTIVE" || p.status === "ARCHIVED"
+        ? p.status
+        : nextStock <= 0
+        ? "OUT_OF_STOCK"
+        : nextStock <= threshold
+        ? "LOW_STOCK"
+        : "ACTIVE";
+    matched = { ...p, totalStock: nextStock, status: nextStatus };
+    return matched;
+  });
+
+  if (matched) {
+    writeStorage(STORAGE_KEYS.PRODUCTS, updated);
+  }
+  return matched;
+}
+
+/** Records or updates an outstanding SALES or PURCHASE payment due entry. */
+export function recordPlatformPaymentDue(params: {
+  type: "SALES" | "PURCHASE";
+  source: ServiceSlug;
+  partyName: string;
+  referenceNo: string;
+  dueAmountKobo: number;
+}): UnifiedPaymentDue | null {
+  if (!params.dueAmountKobo || params.dueAmountKobo <= 0) return null;
+  const current = readStorage(STORAGE_KEYS.DUES, DEFAULT_PAYMENT_DUES);
+  const existingIdx = current.findIndex((d) => d.referenceNo === params.referenceNo);
+  const entry: UnifiedPaymentDue = {
+    id: existingIdx >= 0 ? current[existingIdx].id : `due_${Date.now()}`,
+    type: params.type,
+    source: params.source,
+    partyName: params.partyName,
+    referenceNo: params.referenceNo,
+    dueAmountKobo: Math.round(params.dueAmountKobo),
+  };
+  const next =
+    existingIdx >= 0
+      ? current.map((d, i) => (i === existingIdx ? entry : d))
+      : [entry, ...current];
+  writeStorage(STORAGE_KEYS.DUES, next);
+  return entry;
 }

@@ -21,7 +21,7 @@ export function SceneHeroCenterpiece() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=700&auto=format&fit=crop&q=80"
-              alt="Zino One software engineering collaboration"
+              alt="Ziontrics software engineering collaboration"
               className="w-full h-full object-cover grayscale contrast-115 group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-blue-950/15 to-transparent" />
@@ -76,11 +76,11 @@ export function SceneHeroCenterpiece() {
         {/* Bottom-Left Floating Circular Stamp Badge */}
         <Link
           href="#projects"
-          aria-label="Explore Zino One platforms"
+          aria-label="Explore Ziontrics platforms"
           className="absolute -bottom-3 -left-3 sm:-left-5 z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-blue-600 hover:bg-blue-700 border-4 border-white shadow-xl flex flex-col items-center justify-center text-white transition-transform hover:scale-105 group"
         >
           <span className="text-[8px] sm:text-[9px] font-mono font-bold uppercase tracking-[0.2em] text-blue-100">
-            ZINO ONE
+            ZIONTRICS
           </span>
           <span className="w-8 h-8 rounded-full bg-white text-blue-600 flex items-center justify-center my-0.5 shadow-sm group-hover:translate-x-0.5 transition-transform">
             <ArrowRight className="w-4 h-4" />

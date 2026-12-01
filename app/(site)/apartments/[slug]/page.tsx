@@ -50,8 +50,10 @@ export default function ApartmentDetailsPage() {
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
 
   // Reservation widget state
-  const [checkIn, setCheckIn] = useState("2026-11-20");
-  const [checkOut, setCheckOut] = useState("2026-11-23");
+  const [checkIn, setCheckIn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [checkOut, setCheckOut] = useState(() =>
+    new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
+  );
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -126,18 +128,18 @@ export default function ApartmentDetailsPage() {
           {/* Left: Contact Info with whitespace-nowrap */}
           <div className="flex flex-wrap items-center gap-4 sm:gap-6 font-mono">
             <a
-              href="tel:+2348060797058"
+              href="tel:+2347034653678"
               className="inline-flex items-center gap-1.5 text-slate-300 hover:text-amber-400 transition-colors whitespace-nowrap"
             >
               <Phone className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>+234 80 60797058</span>
+              <span>+234 703 465 3678</span>
             </a>
             <a
-              href="mailto:reservations@zinoapartments.com"
+              href="mailto:zinosparkng@gmail.com"
               className="hidden md:inline-flex items-center gap-1.5 text-slate-300 hover:text-amber-400 transition-colors whitespace-nowrap"
             >
               <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>reservations@zinoapartments.com</span>
+              <span>zinosparkng@gmail.com</span>
             </a>
             <span className="hidden lg:inline-flex items-center gap-1.5 text-slate-400 whitespace-nowrap">
               <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />

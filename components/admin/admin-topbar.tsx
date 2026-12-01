@@ -135,13 +135,13 @@ export function AdminTopbar({
         </button>
 
         <Link href="/admin" className="lg:hidden flex items-center shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center overflow-hidden shadow-xs">
+          <div className="h-8 rounded-lg bg-[#121417] px-1.5 py-0.5 flex items-center justify-center overflow-hidden shadow-xs">
             <Image
-              src="/logos/zino-logo.png"
-              alt="Zino One Logo"
-              width={32}
-              height={32}
-              className="w-full h-full object-contain"
+              src="/logos/ziontrics-logo.png"
+              alt="Ziontrics Logo"
+              width={100}
+              height={28}
+              className="h-6 w-auto object-contain"
             />
           </div>
         </Link>
@@ -392,7 +392,7 @@ export function AdminTopbar({
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <Compass className="w-5 h-5 text-active" />
-                <h3 className="font-extrabold text-base text-gray-900">Zino One Platform Tour</h3>
+                <h3 className="font-extrabold text-base text-gray-900">Ziontrics Platform Tour</h3>
               </div>
               <button
                 type="button"
@@ -436,7 +436,7 @@ export function AdminTopbar({
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-active" />
-                <h3 className="font-extrabold text-base text-gray-900">Zino One Operational Guide</h3>
+                <h3 className="font-extrabold text-base text-gray-900">Ziontrics Operational Guide</h3>
               </div>
               <button
                 type="button"

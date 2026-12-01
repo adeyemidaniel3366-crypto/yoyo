@@ -15,6 +15,8 @@ import {
 import { ServiceSlug, LOCATIONS, SERVICE_CONFIG } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 
+const ADMIN_LOCATIONS_KEY = "zino_admin_locations_prod_v1";
+
 export default function LocationsAdminPage() {
   const [locationsList, setLocationsList] = useState(LOCATIONS);
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -27,6 +29,16 @@ export default function LocationsAdminPage() {
     phone: "+234 800 000 0000",
     service: ServiceSlug.SPARK,
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(ADMIN_LOCATIONS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) setLocationsList(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -47,7 +59,11 @@ export default function LocationsAdminPage() {
       services: [newLoc.service],
     };
 
-    setLocationsList([...locationsList, created]);
+    const next = [...locationsList, created];
+    setLocationsList(next);
+    try {
+      window.localStorage.setItem(ADMIN_LOCATIONS_KEY, JSON.stringify(next));
+    } catch {}
     setAddModalOpen(false);
     setNewLoc({
       name: "",

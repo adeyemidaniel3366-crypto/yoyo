@@ -33,6 +33,7 @@ interface DebtorCustomer {
 }
 
 const SEED_DEBTORS: DebtorCustomer[] = [];
+const BUILDERS_DEBTORS_KEY = "zino_builders_debtors_prod_v1";
 
 export default function TopBuildersDebtorsPage() {
   const { recordTransaction } = usePlatformStore();
@@ -40,6 +41,23 @@ export default function TopBuildersDebtorsPage() {
   const [sortBy, setSortBy] = useState<"highest" | "oldest">("highest");
   const [searchTerm, setSearchTerm] = useState("");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BUILDERS_DEBTORS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setDebtors(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const persistDebtors = (next: DebtorCustomer[]) => {
+    setDebtors(next);
+    try {
+      window.localStorage.setItem(BUILDERS_DEBTORS_KEY, JSON.stringify(next));
+    } catch {}
+  };
 
   // Add Customer modal
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -72,7 +90,7 @@ export default function TopBuildersDebtorsPage() {
       unpaidCount: debtKobo > 0 ? 1 : 0,
     };
 
-    setDebtors([created, ...debtors]);
+    persistDebtors([created, ...debtors]);
     setAddModalOpen(false);
     setNewCust({ name: "", phone: "", address: "", initialDebtNaira: "" });
     showToast(`Customer ${created.name} registered successfully.`);
@@ -85,8 +103,8 @@ export default function TopBuildersDebtorsPage() {
     const payKobo = Math.round(Number(payAmountNaira) * 100);
     const newOwed = Math.max(0, payModalDebtor.totalOwedKobo - payKobo);
 
-    setDebtors((prev) =>
-      prev.map((d) => (d.id === payModalDebtor.id ? { ...d, totalOwedKobo: newOwed } : d))
+    persistDebtors(
+      debtors.map((d) => (d.id === payModalDebtor.id ? { ...d, totalOwedKobo: newOwed } : d))
     );
 
     recordTransaction({

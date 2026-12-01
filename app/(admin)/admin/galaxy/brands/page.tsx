@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, ArrowLeft, ShieldCheck, Tag, X, CheckCircle2 } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
+import { GALAXY_STORAGE_KEYS } from "@/lib/shop-data";
 
 interface BrandItem {
   id: string;
@@ -26,6 +27,16 @@ export default function GalaxyBrandsPage() {
     warrantyPolicy: "1-Year Official Manufacturer Warranty",
   });
 
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(GALAXY_STORAGE_KEYS.BRANDS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setBrands(parsed);
+      }
+    } catch {}
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
@@ -43,7 +54,11 @@ export default function GalaxyBrandsPage() {
       productsCount: 0,
     };
 
-    setBrands([...brands, created]);
+    const next = [...brands, created];
+    setBrands(next);
+    try {
+      window.localStorage.setItem(GALAXY_STORAGE_KEYS.BRANDS, JSON.stringify(next));
+    } catch {}
     setModalOpen(false);
     setNewBrand({
       name: "",

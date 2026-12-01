@@ -759,7 +759,7 @@ export function BillstacksLandingPage({
           </div>
         </div>
         <div className="max-w-5xl mx-auto mt-8 pt-6 border-t border-gray-100 text-center text-[11px] text-gray-400">
-          © 2026 All rights reserved · Billstacks Cloud · Zino One Unified Ecosystem
+          © 2026 All rights reserved · Billstacks Cloud · Ziontrics Unified Ecosystem
         </div>
       </footer>
     </div>

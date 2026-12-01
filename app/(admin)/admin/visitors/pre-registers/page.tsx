@@ -17,6 +17,7 @@ interface PreRegisterRow {
 }
 
 const PRE_REGISTERS: PreRegisterRow[] = [];
+const VISITORS_PREREGISTERS_KEY = "zino_visitors_preregisters_prod_v1";
 
 export default function VisitorsPreRegistersPage() {
   const [list, setList] = useState<PreRegisterRow[]>(PRE_REGISTERS);
@@ -25,9 +26,19 @@ export default function VisitorsPreRegistersPage() {
   const [newReg, setNewReg] = useState({
     guestName: "",
     email: "",
-    expectedDate: "22 Nov 2026, 11:00 AM",
+    expectedDate: new Date().toISOString().slice(0, 10),
     host: "Managing Director",
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(VISITORS_PREREGISTERS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setList(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -49,12 +60,16 @@ export default function VisitorsPreRegistersPage() {
       status: "APPROVED",
     };
 
-    setList([created, ...list]);
+    const next = [created, ...list];
+    setList(next);
+    try {
+      window.localStorage.setItem(VISITORS_PREREGISTERS_KEY, JSON.stringify(next));
+    } catch {}
     setModalOpen(false);
     setNewReg({
       guestName: "",
       email: "",
-      expectedDate: "22 Nov 2026, 11:00 AM",
+      expectedDate: new Date().toISOString().slice(0, 10),
       host: "Managing Director",
     });
     showToast(`VIP Pass ${passCode} generated and dispatched to ${created.email}!`);

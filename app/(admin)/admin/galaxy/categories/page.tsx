@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Plus, ArrowLeft, Layers, Pencil, Trash2, X, CheckCircle2 } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
+import { GALAXY_STORAGE_KEYS, GALAXY_CATEGORIES } from "@/lib/shop-data";
+import { usePlatformStore } from "@/lib/platform-store";
 
 interface CategoryItem {
   id: string;
@@ -17,10 +19,40 @@ interface CategoryItem {
 const INITIAL_CATEGORIES: CategoryItem[] = [];
 
 export default function GalaxyCategoriesPage() {
+  const { products: storeProducts } = usePlatformStore();
   const [categories, setCategories] = useState<CategoryItem[]>(INITIAL_CATEGORIES);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<CategoryItem | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(GALAXY_STORAGE_KEYS.CATEGORIES);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setCategories(parsed);
+          return;
+        }
+      }
+      // Seed from standard GALAXY_CATEGORIES on first load so admin can manage them
+      const seeded: CategoryItem[] = GALAXY_CATEGORIES.map((name, idx) => ({
+        id: `cat_base_${idx + 1}`,
+        name,
+        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+        productsCount: 0,
+        featured: idx < 4,
+      }));
+      setCategories(seeded);
+    } catch {}
+  }, []);
+
+  const persistCategories = (next: CategoryItem[]) => {
+    setCategories(next);
+    try {
+      window.localStorage.setItem(GALAXY_STORAGE_KEYS.CATEGORIES, JSON.stringify(next));
+    } catch {}
+  };
 
   const [form, setForm] = useState({
     name: "",
@@ -57,7 +89,7 @@ export default function GalaxyCategoriesPage() {
         .replace(/(^-|-$)/g, "");
 
     if (editingCategory) {
-      setCategories(
+      persistCategories(
         categories.map((c) =>
           c.id === editingCategory.id ? { ...c, name: form.name.trim(), slug, featured: form.featured } : c
         )
@@ -71,7 +103,7 @@ export default function GalaxyCategoriesPage() {
         productsCount: 0,
         featured: form.featured,
       };
-      setCategories([...categories, created]);
+      persistCategories([...categories, created]);
       showToast(`Added new category "${created.name}".`);
     }
 

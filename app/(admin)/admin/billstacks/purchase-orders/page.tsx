@@ -21,6 +21,7 @@ interface PurchaseOrder {
 }
 
 const ORDERS: PurchaseOrder[] = [];
+const BILLSTACKS_ADMIN_POS_KEY = "zino_billstacks_admin_pos_prod_v1";
 
 export default function BillstacksPurchaseOrdersPage() {
   const { recordTransaction } = usePlatformStore();
@@ -33,6 +34,16 @@ export default function BillstacksPurchaseOrdersPage() {
     amountNaira: "",
     deliveryDate: new Date(Date.now() + 5 * 86400000).toISOString().split("T")[0],
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BILLSTACKS_ADMIN_POS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setOrders(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -56,7 +67,11 @@ export default function BillstacksPurchaseOrdersPage() {
       status: "PENDING",
     };
 
-    setOrders([created, ...orders]);
+    const next = [created, ...orders];
+    setOrders(next);
+    try {
+      window.localStorage.setItem(BILLSTACKS_ADMIN_POS_KEY, JSON.stringify(next));
+    } catch {}
 
     recordTransaction({
       source: ServiceSlug.BILLSTACKS,

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ArrowLeft, Lock } from "lucide-react";
 
 export const metadata = {
-  title: "Privacy Policy — Zino One Unified Platform",
-  description: "NDPR & GDPR compliant privacy notice for Zino One customers, apartment guests, and visitors.",
+  title: "Privacy Policy — Ziontrics Unified Platform",
+  description: "NDPR & GDPR compliant privacy notice for Ziontrics customers, apartment guests, and visitors.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Zino One Hub</span>
+            <span>Return to Ziontrics Hub</span>
           </Link>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -55,13 +55,13 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-2">
             <h2 className="text-base font-extrabold text-slate-900">4. Your Rights</h2>
             <p>
-              Under the Nigeria Data Protection Regulation (NDPR), you have the right to request access, correction, or deletion of your personal profile by emailing <strong>privacy@zinoone.com</strong>.
+              Under the Nigeria Data Protection Regulation (NDPR), you have the right to request access, correction, or deletion of your personal profile by emailing <strong>zinosparkng@gmail.com</strong> or calling <strong>+234 703 465 3678</strong>.
             </p>
           </section>
         </div>
 
         <div className="pt-6 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Zino One Data Protection Officer</span>
+          <span>Ziontrics Data Protection Officer · zinosparkng@gmail.com · +234 703 465 3678</span>
           <div className="flex items-center gap-4 font-semibold">
             <Link href="/terms" className="text-indigo-600 hover:underline">Terms of Service</Link>
             <Link href="/refund-policy" className="text-indigo-600 hover:underline">Refund Policy</Link>

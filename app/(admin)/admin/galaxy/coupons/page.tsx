@@ -6,11 +6,14 @@ import { Ticket, Plus, ArrowLeft, X, CheckCircle2 } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { NumberInput } from "@/components/ui/number-input";
+import { GALAXY_STORAGE_KEYS } from "@/lib/shop-data";
 
 interface CouponRow {
   id: string;
   code: string;
+  discountPct?: number;
   discount: string;
+  minSpendKobo?: number;
   minSpend: string;
   usedCount: number;
   maxUses: number;
@@ -32,6 +35,16 @@ export default function GalaxyCouponsPage() {
     expiry: "31 Dec 2026",
   });
 
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(GALAXY_STORAGE_KEYS.COUPONS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setCoupons(parsed);
+      }
+    } catch {}
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
@@ -42,18 +55,26 @@ export default function GalaxyCouponsPage() {
     if (!newCoupon.code.trim()) return;
 
     const code = newCoupon.code.trim().toUpperCase();
+    const pct = Number(newCoupon.discountPct || 10);
+    const minNaira = Number(newCoupon.minSpendNaira || 0);
     const created: CouponRow = {
       id: `cp_${Date.now()}`,
       code,
-      discount: `${newCoupon.discountPct}% Discount`,
-      minSpend: `₦${Number(newCoupon.minSpendNaira || 0).toLocaleString()}`,
+      discountPct: pct,
+      discount: `${pct}% Discount`,
+      minSpendKobo: Math.round(minNaira * 100),
+      minSpend: `₦${minNaira.toLocaleString()}`,
       usedCount: 0,
       maxUses: Number(newCoupon.maxUses || 100),
       expiry: newCoupon.expiry,
       active: true,
     };
 
-    setCoupons([created, ...coupons]);
+    const next = [created, ...coupons];
+    setCoupons(next);
+    try {
+      window.localStorage.setItem(GALAXY_STORAGE_KEYS.COUPONS, JSON.stringify(next));
+    } catch {}
     setModalOpen(false);
     setNewCoupon({
       code: "",

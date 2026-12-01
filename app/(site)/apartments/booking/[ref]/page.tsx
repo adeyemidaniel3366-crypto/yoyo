@@ -17,6 +17,7 @@ import {
   Phone,
 } from "lucide-react";
 import { usePlatformStore } from "@/lib/platform-store";
+import { getApartmentBookings } from "@/lib/apartments-data";
 import { ServiceSlug } from "@/lib/constants";
 import { formatCurrency } from "@/lib/money";
 
@@ -24,6 +25,10 @@ export default function ApartmentBookingPassPage() {
   const params = useParams<{ ref: string }>();
   const bookingRef = decodeURIComponent(params?.ref || "ZINO-PASS").toUpperCase();
   const { invoices } = usePlatformStore();
+
+  const storedBooking = useMemo(() => {
+    return getApartmentBookings().find((b) => b.bookingRef.toUpperCase() === bookingRef) || null;
+  }, [bookingRef]);
 
   const matchedBooking = useMemo(() => {
     return invoices.find(
@@ -34,15 +39,22 @@ export default function ApartmentBookingPassPage() {
     );
   }, [invoices, bookingRef]);
 
-  const guestName = matchedBooking?.customer || "Verified Zino Guest";
-  const suiteName = matchedBooking?.activitySummary
-    ? matchedBooking.activitySummary.replace(/^Instant Guest Reservation ·\s*/i, "")
-    : "Deluxe Studio Suite · Lekki Phase 1";
-  const amountDisplay = matchedBooking
+  const guestName = storedBooking?.guestName || matchedBooking?.customer || "Apartment Guest";
+  const suiteName =
+    storedBooking?.suiteName ||
+    (matchedBooking?.activitySummary
+      ? matchedBooking.activitySummary.replace(/^Instant Guest Reservation ·\s*/i, "")
+      : "Reserved Suite");
+  const amountDisplay = storedBooking
+    ? formatCurrency(storedBooking.totalKobo)
+    : matchedBooking
     ? formatCurrency(matchedBooking.amountKobo)
-    : "₦55,000.00";
-  const bookingDate = matchedBooking?.createdAt || new Date().toISOString().slice(0, 10);
-  const status = matchedBooking?.status || "CONFIRMED";
+    : formatCurrency(0);
+  const bookingDate =
+    (storedBooking?.createdAt ? storedBooking.createdAt.slice(0, 10) : null) ||
+    matchedBooking?.createdAt ||
+    new Date().toISOString().slice(0, 10);
+  const status = storedBooking?.paymentStatus || matchedBooking?.status || "CONFIRMED";
 
   // Deterministic pseudo-QR grid based on bookingRef
   const qrCells = useMemo(() => {
@@ -180,7 +192,7 @@ export default function ApartmentBookingPassPage() {
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
               <Phone className="w-3.5 h-3.5 text-amber-600" />
-              24/7 Concierge: +234 810 004 4228
+              24/7 Concierge: +234 703 465 3678 · zinosparkng@gmail.com
             </span>
           </div>
         </div>

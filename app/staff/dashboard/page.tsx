@@ -43,6 +43,7 @@ import { ImageDropzone } from "@/components/ui/image-dropzone";
 import { formatCurrency } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { NumberInput, formatNumbersInText } from "@/components/ui/number-input";
+import { getStaffCredentials } from "@/lib/auth-storage";
 
 type StaffSection =
   | "dashboard"
@@ -225,7 +226,7 @@ export default function StaffDashboardPage() {
   const [newVisitorForm, setNewVisitorForm] = useState({
     name: "",
     phone: "",
-    hostEmployee: "Chioma Okoye (Operations)",
+    hostEmployee: "Reception / Front Desk",
     purpose: "Business Meeting",
     visitDate: new Date().toISOString().slice(0, 10),
     visitTime: "09:00",
@@ -266,11 +267,26 @@ export default function StaffDashboardPage() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed?.name) {
-          const sub: ServiceSlug | "ALL" = parsed.subsidiary || "ALL";
+          // Cross-check against live Super Admin staff directory
+          const creds = getStaffCredentials();
+          const liveCred = creds.find(
+            (c) =>
+              (parsed.id && c.id === parsed.id) ||
+              (parsed.staffCode && c.staffCode === parsed.staffCode) ||
+              (parsed.email && (c.email.toLowerCase() === String(parsed.email).toLowerCase() || c.username.toLowerCase() === String(parsed.email).toLowerCase()))
+          );
+          if (creds.length > 0 && (!liveCred || liveCred.status === "SUSPENDED")) {
+            document.cookie = "zino-staff-session=; path=/; max-age=0; SameSite=Lax";
+            window.localStorage.removeItem("zino_staff_profile");
+            router.push("/staff/login");
+            return;
+          }
+
+          const sub: ServiceSlug | "ALL" = liveCred?.subsidiary || parsed.subsidiary || "ALL";
           setStaffProfile({
-            name: parsed.name,
-            role: parsed.role || "Operations Staff",
-            branch: parsed.branch || "Zino One Operations",
+            name: liveCred?.name || parsed.name,
+            role: liveCred?.role || parsed.role || "Operations Staff",
+            branch: liveCred?.branch || parsed.branch || "Zino One Operations",
             subsidiary: sub,
           });
           if (sub !== "ALL") {

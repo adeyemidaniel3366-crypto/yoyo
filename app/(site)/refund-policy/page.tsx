@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 
 export const metadata = {
-  title: "Refund & Cancellation Policy — Zino One",
+  title: "Refund & Cancellation Policy — Ziontrics",
   description: "Refund, return, and booking cancellation policy for Paystack and Flutterwave transactions.",
 };
 
@@ -17,7 +17,7 @@ export default function RefundPolicyPage() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Zino One Hub</span>
+            <span>Return to Ziontrics Hub</span>
           </Link>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -64,7 +64,7 @@ export default function RefundPolicyPage() {
         </div>
 
         <div className="pt-6 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Support: billing@zinoone.com</span>
+          <span>Support: zinosparkng@gmail.com · +234 703 465 3678</span>
           <div className="flex items-center gap-4 font-semibold">
             <Link href="/terms" className="text-indigo-600 hover:underline">Terms of Service</Link>
             <Link href="/privacy" className="text-indigo-600 hover:underline">Privacy Policy</Link>

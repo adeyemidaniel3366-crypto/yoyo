@@ -40,16 +40,20 @@ interface ApartmentBookingModalProps {
 
 export function ApartmentBookingModal({
   suite,
-  initialCheckIn = "2026-11-20",
-  initialCheckOut = "2026-11-23",
+  initialCheckIn,
+  initialCheckOut,
   initialAdults = 2,
   initialChildren = 0,
   onClose,
   onBookingSuccess,
 }: ApartmentBookingModalProps) {
   const { recordTransaction } = usePlatformStore();
-  const [checkIn, setCheckIn] = useState(initialCheckIn);
-  const [checkOut, setCheckOut] = useState(initialCheckOut);
+  const [checkIn, setCheckIn] = useState(
+    () => initialCheckIn || new Date().toISOString().slice(0, 10)
+  );
+  const [checkOut, setCheckOut] = useState(
+    () => initialCheckOut || new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
+  );
   const [adults, setAdults] = useState(initialAdults);
   const [children, setChildren] = useState(initialChildren);
 
@@ -79,7 +83,8 @@ export function ApartmentBookingModal({
 
   // Financial math
   const baseAmountKobo = suite.basePriceKobo * nights;
-  const taxKobo = Math.round(baseAmountKobo * 0.1); // 10% statutory accommodation tax
+  const taxPctVal = typeof suite.taxPct === "number" ? suite.taxPct : 10;
+  const taxKobo = Math.round(baseAmountKobo * (taxPctVal / 100));
   const cautionDepositKobo = suite.cautionDepositKobo;
   const totalKobo = baseAmountKobo + taxKobo + cautionDepositKobo;
 
@@ -130,9 +135,11 @@ export function ApartmentBookingModal({
       // Offline / demo reservation mode
     }
 
-    const initialStatus =
+    const initialStatus: ApartmentBooking["paymentStatus"] =
       paymentMethod === "PAY_ON_ARRIVAL"
         ? "PENDING_ARRIVAL"
+        : paymentMethod === "PAYSTACK_CARD"
+        ? "PENDING_PAYMENT"
         : "CONFIRMED";
 
     const newBooking: ApartmentBooking = {

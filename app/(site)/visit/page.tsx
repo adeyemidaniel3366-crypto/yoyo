@@ -21,6 +21,7 @@ import {
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { recordVisitorCheckIn } from "@/lib/platform-store";
+import { getStaffCredentials } from "@/lib/auth-storage";
 
 const getSafeTime24 = () => {
   const d = new Date();
@@ -33,7 +34,11 @@ export default function VisitorKioskPage() {
   const [visitorName, setVisitorName] = useState("");
   const [visitorPhone, setVisitorPhone] = useState("");
   const [visitorEmail, setVisitorEmail] = useState("");
-  const [hostEmployee, setHostEmployee] = useState("John Doe (Accounts Dept)");
+  const [hostEmployee, setHostEmployee] = useState("Reception / Front Desk");
+  const [hostOptions, setHostOptions] = useState<string[]>([
+    "Reception / Front Desk",
+    "Management Office",
+  ]);
   const [purpose, setPurpose] = useState("Business Meeting");
   const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
   const [visitTime, setVisitTime] = useState(getSafeTime24());
@@ -44,6 +49,35 @@ export default function VisitorKioskPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isServerConfirmed, setIsServerConfirmed] = useState(false);
+
+  React.useEffect(() => {
+    const hosts = new Set<string>();
+    try {
+      const rawEmps = window.localStorage.getItem("zino_visitors_employees_prod_v1");
+      if (rawEmps) {
+        const parsed = JSON.parse(rawEmps);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((emp: any) => {
+            if (emp?.name) {
+              hosts.add(`${emp.name}${emp.department ? ` (${emp.department})` : ""}`);
+            }
+          });
+        }
+      }
+    } catch {}
+
+    getStaffCredentials()
+      .filter((s) => s.status === "ACTIVE")
+      .forEach((s) => {
+        hosts.add(`${s.name}${s.department ? ` (${s.department})` : ""}`);
+      });
+
+    hosts.add("Reception / Front Desk");
+    hosts.add("Management Office");
+    const list = Array.from(hosts);
+    setHostOptions(list);
+    setHostEmployee(list[0] || "Reception / Front Desk");
+  }, []);
 
   const handleCheckIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,19 +124,53 @@ export default function VisitorKioskPage() {
       // Offline kiosk mode
     }
 
+    let resolvedName =
+      tab === "NEW"
+        ? visitorName.trim() || "Walk-In Visitor"
+        : visitorName.trim() || `Visitor (${phoneOrCode.trim()})`;
+    let resolvedEmail = visitorEmail.trim() || undefined;
+    let resolvedHost = hostEmployee;
+
+    // Match against VIP Pre-Registers when checking in via APPOINTMENT tab
+    if (tab === "APPOINTMENT" && phoneOrCode.trim()) {
+      try {
+        const rawPre = window.localStorage.getItem("zino_visitors_preregisters_prod_v1");
+        if (rawPre) {
+          const parsedPre = JSON.parse(rawPre);
+          if (Array.isArray(parsedPre)) {
+            const cleanCode = phoneOrCode.trim().toUpperCase();
+            const idx = parsedPre.findIndex(
+              (pr: any) =>
+                String(pr.passCode || "").toUpperCase() === cleanCode ||
+                String(pr.email || "").toUpperCase() === cleanCode
+            );
+            if (idx >= 0) {
+              const matchedPre = parsedPre[idx];
+              resolvedName = matchedPre.guestName || resolvedName;
+              resolvedEmail = matchedPre.email || resolvedEmail;
+              resolvedHost = matchedPre.host || resolvedHost;
+              passId = matchedPre.passCode || passId;
+              parsedPre[idx] = { ...matchedPre, status: "CHECKED_IN" };
+              window.localStorage.setItem(
+                "zino_visitors_preregisters_prod_v1",
+                JSON.stringify(parsedPre)
+              );
+            }
+          }
+        }
+      } catch {}
+    }
+
     const finalBadge = passId.startsWith("VIS-") || passId.startsWith("PASS-")
       ? passId
       : `VIS-${passId.slice(0, 6).toUpperCase()}`;
 
     const recorded = recordVisitorCheckIn({
       badgeNo: finalBadge,
-      name:
-        tab === "NEW"
-          ? visitorName.trim() || "Walk-In Visitor"
-          : visitorName.trim() || `Visitor (${phoneOrCode.trim()})`,
+      name: resolvedName,
       phone: tab === "NEW" ? visitorPhone.trim() : phoneOrCode.trim(),
-      email: visitorEmail.trim() || undefined,
-      hostEmployee,
+      email: resolvedEmail,
+      hostEmployee: resolvedHost,
       purpose: tab === "APPOINTMENT" ? "Scheduled Appointment" : purpose,
       visitDate,
       visitTime,
@@ -536,11 +604,11 @@ export default function VisitorKioskPage() {
                             onChange={(e) => setHostEmployee(e.target.value)}
                             className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-900 focus:outline-none focus:border-blue-600"
                           >
-                            <option value="John Doe (Accounts Dept)">John Doe (Accounts Dept)</option>
-                            <option value="Chioma Okoye (Operations)">Chioma Okoye (Operations)</option>
-                            <option value="Babatunde Adeleke (IT Support)">Babatunde Adeleke (IT Support)</option>
-                            <option value="Mr. Femi Adeleke (Finance)">Mr. Femi Adeleke (Finance)</option>
-                            <option value="Management Office">Management Office</option>
+                            {hostOptions.map((h) => (
+                              <option key={h} value={h}>
+                                {h}
+                              </option>
+                            ))}
                           </select>
                         </div>
                       </div>

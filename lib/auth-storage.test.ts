@@ -11,6 +11,7 @@ import {
   resetBuilderPassword,
   getStaffCredentials,
   saveStaffCredential,
+  deleteStaffCredential,
   updateStaffLogin,
   verifyStaffLogin,
   resetAuthStorageForTesting,
@@ -198,6 +199,35 @@ describe("auth-storage security questions and auth flows", () => {
 
       const allStaff = verifyStaffLogin("global.manager", "AllPass2026!");
       expect(allStaff?.subsidiary).toBe("ALL");
+    });
+
+    it("blocks suspended staff from logging in and permanently deletes removed staff", () => {
+      const saved = saveStaffCredential({
+        staffCode: "STF-DEL-01",
+        name: "Suspended Or Deleted Staff",
+        username: "temp.staff",
+        email: "temp@zinogroup.com",
+        password: "TempPass2026!",
+        role: "Cashier",
+        department: "Retail",
+        branch: "Medical Road",
+        status: "SUSPENDED",
+        pin: "1234",
+        createdAt: "2026-01-01T00:00:00.000Z",
+      });
+
+      // Suspended staff cannot sign in
+      expect(verifyStaffLogin("temp.staff", "TempPass2026!")).toBeNull();
+
+      // Re-activate and verify sign-in works
+      saveStaffCredential({ ...saved, status: "ACTIVE" });
+      expect(verifyStaffLogin("temp.staff", "TempPass2026!")).not.toBeNull();
+
+      // Delete staff credential and verify they are removed and cannot sign in
+      const deleted = deleteStaffCredential(saved.id);
+      expect(deleted).toBe(true);
+      expect(verifyStaffLogin("temp.staff", "TempPass2026!")).toBeNull();
+      expect(getStaffCredentials().find((c) => c.id === saved.id)).toBeUndefined();
     });
   });
 });

@@ -13,6 +13,7 @@ interface RoleItem {
 }
 
 const ROLES: RoleItem[] = [];
+const VISITORS_DESIGNATIONS_KEY = "zino_visitors_designations_prod_v1";
 
 export default function VisitorsDesignationsPage() {
   const [roles, setRoles] = useState<RoleItem[]>(ROLES);
@@ -23,6 +24,16 @@ export default function VisitorsDesignationsPage() {
     level: "Middle Management",
     code: "",
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(VISITORS_DESIGNATIONS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setRoles(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -43,7 +54,11 @@ export default function VisitorsDesignationsPage() {
       code,
     };
 
-    setRoles([...roles, created]);
+    const next = [...roles, created];
+    setRoles(next);
+    try {
+      window.localStorage.setItem(VISITORS_DESIGNATIONS_KEY, JSON.stringify(next));
+    } catch {}
     setModalOpen(false);
     setNewRole({ title: "", level: "Middle Management", code: "" });
     showToast(`Role designation "${created.title}" registered.`);

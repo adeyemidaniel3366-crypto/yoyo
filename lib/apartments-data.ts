@@ -61,6 +61,8 @@ export interface ApartmentBooking {
 export const APARTMENT_STORAGE_KEYS = {
   SUITES: "zino_custom_apartment_suites_prod_v1",
   BOOKINGS: "zino_apartments_bookings_prod_v1",
+  SETUP: "zino_apartments_setup_prod_v1",
+  GUEST_TICKETS: "zino_apartments_guest_tickets_prod_v1",
 };
 
 export const DEFAULT_APARTMENT_SUITES: ApartmentSuite[] = [];
@@ -73,50 +75,84 @@ export function getApartmentSuites(): ApartmentSuite[] {
       (p) => p.source === ServiceSlug.APARTMENTS && p.status !== "INACTIVE" && p.status !== "ARCHIVED"
     );
 
+    let customSuites: ApartmentSuite[] = [];
+    try {
+      const rawCustom = localStorage.getItem(APARTMENT_STORAGE_KEYS.SUITES);
+      if (rawCustom) {
+        const parsedCustom = JSON.parse(rawCustom);
+        if (Array.isArray(parsedCustom)) customSuites = parsedCustom;
+      }
+    } catch {}
+
+    let setupTaxPct = 10;
+    let setupCautionKobo = 2000000;
+    try {
+      const rawSetup = localStorage.getItem(APARTMENT_STORAGE_KEYS.SETUP);
+      if (rawSetup) {
+        const parsedSetup = JSON.parse(rawSetup);
+        if (parsedSetup?.taxPercentage) setupTaxPct = Number(parsedSetup.taxPercentage) || 10;
+        if (parsedSetup?.cautionFeeNgn) setupCautionKobo = Math.round(Number(parsedSetup.cautionFeeNgn) * 100) || 2000000;
+      }
+    } catch {}
+
     if (storeApartments.length > 0) {
       return storeApartments.map((p) => {
-        const cat = (p.name.includes("2-Bedroom")
-          ? "2-Bedroom"
-          : p.name.includes("1-Bedroom")
-          ? "1-Bedroom"
-          : p.name.includes("Penthouse")
-          ? "Penthouse"
-          : "Studio") as ApartmentSuite["category"];
+        const slug = p.sku ? p.sku.toLowerCase().replace(/[^a-z0-9]+/g, "-") : p.id;
+        const custom = customSuites.find(
+          (c) => c.id === p.id || c.slug === slug || c.name.toLowerCase() === p.name.toLowerCase()
+        );
+        const cat = (custom?.category ||
+          (p.name.includes("2-Bedroom")
+            ? "2-Bedroom"
+            : p.name.includes("1-Bedroom")
+            ? "1-Bedroom"
+            : p.name.includes("Penthouse")
+            ? "Penthouse"
+            : "Studio")) as ApartmentSuite["category"];
         return {
           id: p.id,
-          slug: p.sku ? p.sku.toLowerCase().replace(/[^a-z0-9]+/g, "-") : p.id,
+          slug,
           name: p.name,
-          subtitle: p.label || "Serviced Luxury Apartment",
+          subtitle: p.label || custom?.subtitle || "Serviced Luxury Apartment",
           category: cat,
-          basePriceKobo: p.priceKobo || 3000000,
-          taxPct: 10,
-          cautionDepositKobo: 2000000,
-          adults: cat === "2-Bedroom" ? 4 : 2,
-          children: 1,
-          bedrooms: cat === "2-Bedroom" ? 2 : 1,
-          bathrooms: cat === "2-Bedroom" ? 2 : 1,
-          bedType: "1 King-Size Bed (6x6)",
-          sizeSqm: 65,
-          floor: "2nd Floor",
-          view: "Lekki Skyline View",
-          image: p.imageUrl || "",
-          gallery: p.images && p.images.length > 0 ? p.images : p.imageUrl ? [p.imageUrl] : [],
-          amenities: p.amenities || ["Sitout", "AC", "Kitchen", "WiFi", "Bath Heater", "24/7 Power"],
-          description: p.description || p.label || "",
-          sleepingArrangements: [{ room: "Master Bedroom", bed: "1 King-Size Bed" }],
-          rules: ["Check-in: 2:00 PM", "Check-out: 11:00 AM", "Refundable deposit required"],
-          availableUnits: p.totalStock || 1,
-          featured: p.isFeatured ?? true,
+          basePriceKobo: p.priceKobo || custom?.basePriceKobo || 3000000,
+          taxPct: custom?.taxPct ?? setupTaxPct,
+          cautionDepositKobo: custom?.cautionDepositKobo ?? setupCautionKobo,
+          adults: custom?.adults ?? (cat === "2-Bedroom" ? 4 : 2),
+          children: custom?.children ?? 1,
+          bedrooms: custom?.bedrooms ?? (cat === "2-Bedroom" ? 2 : 1),
+          bathrooms: custom?.bathrooms ?? (cat === "2-Bedroom" ? 2 : 1),
+          bedType: custom?.bedType || "1 King-Size Bed (6x6)",
+          sizeSqm: custom?.sizeSqm ?? 65,
+          floor: custom?.floor || "2nd Floor",
+          view: custom?.view || "Lekki Skyline View",
+          image: p.imageUrl || custom?.image || "",
+          gallery:
+            p.images && p.images.length > 0
+              ? p.images
+              : p.imageUrl
+              ? [p.imageUrl]
+              : custom?.gallery || [],
+          amenities:
+            p.amenities && p.amenities.length > 0
+              ? p.amenities
+              : custom?.amenities || ["Sitout", "AC", "Kitchen", "WiFi", "Bath Heater", "24/7 Power"],
+          description: p.description || custom?.description || p.label || "",
+          sleepingArrangements: custom?.sleepingArrangements || [
+            { room: "Master Bedroom", bed: "1 King-Size Bed" },
+          ],
+          rules: custom?.rules || [
+            "Check-in: 2:00 PM",
+            "Check-out: 11:00 AM",
+            "Refundable deposit required",
+          ],
+          availableUnits: p.totalStock || custom?.availableUnits || 1,
+          featured: p.isFeatured ?? custom?.featured ?? true,
         };
       });
     }
 
-    const raw = localStorage.getItem(APARTMENT_STORAGE_KEYS.SUITES);
-    if (!raw) return DEFAULT_APARTMENT_SUITES;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed;
-    }
+    return customSuites;
   } catch {}
   return DEFAULT_APARTMENT_SUITES;
 }

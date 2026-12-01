@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import {
   saveStaffCredential,
   getStaffCredentials,
+  deleteStaffCredential,
   updateStaffLogin,
   StaffCredential,
 } from "@/lib/auth-storage";
@@ -77,17 +78,17 @@ export default function StaffManagementPage() {
           staffCode: c.staffCode,
           name: c.name,
           email: c.email,
-          phone: "",
+          phone: c.phone || "",
           role: c.role,
           department: c.department,
           subsidiary: c.subsidiary || "ALL",
           branch: c.branch,
-          employmentType: "FULL_TIME",
+          employmentType: c.employmentType || "FULL_TIME",
           status: c.status,
-          clockInToday: null,
-          accessCardId: `CRD-${c.staffCode.slice(-4)}`,
-          pinActive: Boolean(c.pin),
-          joinedDate: c.createdAt ? c.createdAt.slice(0, 10) : "",
+          clockInToday: c.clockInToday ?? null,
+          accessCardId: c.accessCardId || `CRD-${c.staffCode.slice(-4)}`,
+          pinActive: c.pinActive ?? Boolean(c.pin),
+          joinedDate: c.joinedDate || (c.createdAt ? c.createdAt.slice(0, 10) : ""),
         }))
       );
     }
@@ -265,12 +266,18 @@ export default function StaffManagementPage() {
       name: created.name,
       username: assignedLogin,
       email: created.email,
+      phone: created.phone,
       password: assignedPassword,
       role: created.role,
       department: created.department,
       subsidiary: created.subsidiary,
       branch: created.branch,
+      employmentType: created.employmentType,
       pin: newStaff.pin.trim() || "1234",
+      pinActive: created.pinActive,
+      accessCardId: created.accessCardId,
+      clockInToday: created.clockInToday,
+      joinedDate: created.joinedDate,
       status: created.status,
       createdAt: new Date().toISOString(),
     });
@@ -296,14 +303,20 @@ export default function StaffManagementPage() {
     );
   };
 
-  // Delete Staff Member
+  // Delete Staff Member (permanently removes from auth storage so they don't reappear or log in)
   const handleDeleteStaff = (staff: StaffMember) => {
+    deleteStaffCredential(staff.id);
+    deleteStaffCredential(staff.staffCode);
     setStaffList((prev) => prev.filter((s) => s.id !== staff.id));
     showToast(`Removed staff member ${staff.name} (${staff.staffCode}) and revoked access.`);
   };
 
   // Delete / Revoke Keycard & PIN
   const handleRevokeKeycard = (staff: StaffMember) => {
+    const existing = getStaffCredentials().find((c) => c.id === staff.id || c.staffCode === staff.staffCode);
+    if (existing) {
+      saveStaffCredential({ ...existing, accessCardId: "NONE", pin: "", pinActive: false });
+    }
     setStaffList((prev) =>
       prev.map((s) =>
         s.id === staff.id ? { ...s, accessCardId: "NONE", pinActive: false } : s
@@ -322,6 +335,17 @@ export default function StaffManagementPage() {
   const handleSaveKeycardSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStaffForKeycard) return;
+
+    const existing = getStaffCredentials().find(
+      (c) => c.id === selectedStaffForKeycard.id || c.staffCode === selectedStaffForKeycard.staffCode
+    );
+    if (existing) {
+      saveStaffCredential({
+        ...existing,
+        accessCardId: selectedStaffForKeycard.accessCardId,
+        pinActive: selectedStaffForKeycard.pinActive,
+      });
+    }
 
     setStaffList((prev) =>
       prev.map((s) =>
@@ -345,7 +369,12 @@ export default function StaffManagementPage() {
     setStaffList((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const nextStatus = s.status === "ACTIVE" ? "ON_LEAVE" : "ACTIVE";
+        const nextStatus: StaffMember["status"] =
+          s.status === "ACTIVE" ? "ON_LEAVE" : s.status === "ON_LEAVE" ? "SUSPENDED" : "ACTIVE";
+        const existing = getStaffCredentials().find((c) => c.id === s.id || c.staffCode === s.staffCode);
+        if (existing) {
+          saveStaffCredential({ ...existing, status: nextStatus });
+        }
         showToast(`${s.name} status updated to ${nextStatus.replace("_", " ")}`);
         return { ...s, status: nextStatus };
       })

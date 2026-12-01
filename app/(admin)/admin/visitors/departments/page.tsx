@@ -15,6 +15,7 @@ interface DeptItem {
 }
 
 const DEPARTMENTS: DeptItem[] = [];
+const VISITORS_DEPARTMENTS_KEY = "zino_visitors_departments_prod_v1";
 
 export default function VisitorsDepartmentsPage() {
   const [departments, setDepartments] = useState<DeptItem[]>(DEPARTMENTS);
@@ -26,6 +27,16 @@ export default function VisitorsDepartmentsPage() {
     staffCount: "5",
     floor: "2nd Floor West Wing",
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(VISITORS_DEPARTMENTS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setDepartments(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -43,7 +54,11 @@ export default function VisitorsDepartmentsPage() {
       floor: newDept.floor.trim(),
     };
 
-    setDepartments([...departments, created]);
+    const next = [...departments, created];
+    setDepartments(next);
+    try {
+      window.localStorage.setItem(VISITORS_DEPARTMENTS_KEY, JSON.stringify(next));
+    } catch {}
     setModalOpen(false);
     setNewDept({ name: "", head: "", staffCount: "5", floor: "2nd Floor West Wing" });
     showToast(`Department "${created.name}" created successfully.`);

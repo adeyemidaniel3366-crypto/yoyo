@@ -369,7 +369,7 @@ export function BillstacksPaymentModal({
                     <p className="font-bold">PayPal Express Checkout</p>
                     <p className="text-[11px] text-blue-700">
                       You will be directed to PayPal to authenticate payment to{" "}
-                      <strong>{paymentSettings.paypal.merchantAccount || "merchant@zinoone.com"}</strong>.
+                      <strong>{paymentSettings.paypal.merchantAccount || "zinosparkng@gmail.com"}</strong>.
                     </p>
                   </div>
                 ) : (

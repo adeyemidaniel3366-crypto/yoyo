@@ -1851,8 +1851,8 @@ export default function DeviceGalaxyShopPage() {
             <div>
               <h4 className="font-bold text-white text-xs uppercase tracking-wider mb-3">Customer Support</h4>
               <ul className="space-y-2 text-xs">
-                <li><span className="text-gray-400">Phone: +234 80 60797058</span></li>
-                <li><span className="text-gray-400">Email: sales@devicegalaxy.com</span></li>
+                <li><span className="text-gray-400">Phone: +234 703 465 3678</span></li>
+                <li><span className="text-gray-400">Email: zinosparkng@gmail.com</span></li>
                 <li><span className="text-gray-400">Lagos Dispatch Hub: Computer Village, Ikeja</span></li>
                 <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
               </ul>

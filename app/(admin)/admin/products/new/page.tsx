@@ -17,11 +17,16 @@ import { ServiceSlug, SERVICE_CONFIG } from "@/lib/constants";
 import { usePlatformStore } from "@/lib/platform-store";
 import { formatCurrency } from "@/lib/money";
 import { NumberInput } from "@/components/ui/number-input";
-import { GALAXY_CATEGORIES } from "@/lib/shop-data";
+import { GALAXY_CATEGORIES, getGalaxyCategories } from "@/lib/shop-data";
 
 export default function NewProductPage() {
   const router = useRouter();
   const { saveProduct } = usePlatformStore();
+  const [galaxyCategories, setGalaxyCategories] = useState<string[]>([...GALAXY_CATEGORIES]);
+
+  React.useEffect(() => {
+    setGalaxyCategories(getGalaxyCategories());
+  }, []);
 
   const [form, setForm] = useState({
     source: ServiceSlug.GALAXY,
@@ -182,7 +187,7 @@ export default function NewProductPage() {
                     onChange={(e) => setForm({ ...form, label: e.target.value })}
                     className="w-full h-10 px-3 rounded-xl border border-border text-xs text-heading bg-white focus:outline-none focus:border-galaxy font-semibold"
                   >
-                    {GALAXY_CATEGORIES.map((cat) => (
+                    {galaxyCategories.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>

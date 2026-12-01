@@ -1,22 +1,43 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { HardHat, ArrowLeft, CheckCircle2, Save } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Save } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { NumberInput } from "@/components/ui/number-input";
+import { usePlatformStore } from "@/lib/platform-store";
+
+interface CountRow {
+  id: string;
+  item: string;
+  systemQty: number;
+  physicalQty: number;
+}
 
 export default function BuildersStockCountPage() {
-  const [counts, setCounts] = useState([
-    { id: "1", item: "Dangote 3X Cement 50kg Bag", systemQty: 240, physicalQty: 240 },
-    { id: "2", item: "TMT High-Tensile Iron Rod 16mm", systemQty: 2, physicalQty: 2 },
-    { id: "3", item: "BUA Sokoto Cement 50kg Bag", systemQty: 0, physicalQty: 0 },
-    { id: "4", item: "TMT Iron Rod 12mm (Length)", systemQty: 45, physicalQty: 45 },
-  ]);
+  const { products: storeProducts, adjustProductStock } = usePlatformStore();
+  const [counts, setCounts] = useState<CountRow[]>([]);
   const [saved, setSaved] = useState(false);
 
+  useEffect(() => {
+    const builderItems = storeProducts
+      .filter((p) => p.source === ServiceSlug.BUILDERS && p.status !== "ARCHIVED")
+      .map((p) => ({
+        id: p.id,
+        item: p.name,
+        systemQty: p.totalStock || 0,
+        physicalQty: p.totalStock || 0,
+      }));
+    setCounts(builderItems);
+  }, [storeProducts]);
+
   const handleSave = () => {
+    counts.forEach((row) => {
+      if (row.physicalQty !== row.systemQty) {
+        adjustProductStock(row.id, 0, row.physicalQty);
+      }
+    });
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
@@ -41,7 +62,7 @@ export default function BuildersStockCountPage() {
 
         {saved && (
           <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
-            <CheckCircle2 className="w-4 h-4" /> Physical count saved!
+            <CheckCircle2 className="w-4 h-4" /> Physical count reconciled with catalog!
           </span>
         )}
       </div>
@@ -58,35 +79,43 @@ export default function BuildersStockCountPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {counts.map((row, idx) => {
-                const diff = row.physicalQty - row.systemQty;
-                return (
-                  <tr key={row.id} className="hover:bg-gray-50/70">
-                    <td className="py-3 font-bold text-heading">{row.item}</td>
-                    <td className="py-3 text-center font-semibold">{row.systemQty}</td>
-                    <td className="py-3 text-center">
-                      <div className="w-24 mx-auto">
-                        <NumberInput
-                          min={0}
-                          value={row.physicalQty}
-                          onChange={(v) => {
-                            const val = typeof v === "number" ? v : 0;
-                            setCounts((prev) =>
-                              prev.map((r, i) => (i === idx ? { ...r, physicalQty: val } : r))
-                            );
-                          }}
-                          className="h-8 px-2 text-center text-xs font-bold"
-                        />
-                      </div>
-                    </td>
-                    <td className="py-3 text-center font-bold">
-                      <span className={diff === 0 ? "text-emerald-600" : diff < 0 ? "text-rose-600" : "text-blue-600"}>
-                        {diff === 0 ? "0 (Matched)" : diff > 0 ? `+${diff}` : diff}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
+              {counts.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-muted">
+                    No Top Builders materials catalogued yet.
+                  </td>
+                </tr>
+              ) : (
+                counts.map((row, idx) => {
+                  const diff = row.physicalQty - row.systemQty;
+                  return (
+                    <tr key={row.id} className="hover:bg-gray-50/70">
+                      <td className="py-3 font-bold text-heading">{row.item}</td>
+                      <td className="py-3 text-center font-semibold">{row.systemQty}</td>
+                      <td className="py-3 text-center">
+                        <div className="w-24 mx-auto">
+                          <NumberInput
+                            min={0}
+                            value={row.physicalQty}
+                            onChange={(v) => {
+                              const val = typeof v === "number" ? v : 0;
+                              setCounts((prev) =>
+                                prev.map((r, i) => (i === idx ? { ...r, physicalQty: val } : r))
+                              );
+                            }}
+                            className="h-8 px-2 text-center text-xs font-bold"
+                          />
+                        </div>
+                      </td>
+                      <td className="py-3 text-center font-bold">
+                        <span className={diff === 0 ? "text-emerald-600" : diff < 0 ? "text-rose-600" : "text-blue-600"}>
+                          {diff === 0 ? "0 (Matched)" : diff > 0 ? `+${diff}` : diff}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -95,7 +124,8 @@ export default function BuildersStockCountPage() {
           <button
             type="button"
             onClick={handleSave}
-            className="px-6 py-2.5 rounded-xl bg-builders text-white text-xs font-bold shadow-sm flex items-center gap-2"
+            disabled={counts.length === 0}
+            className="px-6 py-2.5 rounded-xl bg-builders disabled:opacity-50 text-white text-xs font-bold shadow-sm flex items-center gap-2"
           >
             <Save className="w-4 h-4" />
             <span>Confirm &amp; Reconcile Yard Count</span>

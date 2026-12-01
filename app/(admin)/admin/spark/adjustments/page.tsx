@@ -6,6 +6,7 @@ import { SlidersHorizontal, Plus, ArrowLeft, X, CheckCircle2 } from "lucide-reac
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { NumberInput } from "@/components/ui/number-input";
+import { usePlatformStore } from "@/lib/platform-store";
 
 interface StockAdjustment {
   id: string;
@@ -18,8 +19,10 @@ interface StockAdjustment {
 }
 
 const ADJUSTMENTS: StockAdjustment[] = [];
+const SPARK_ADJUSTMENTS_KEY = "zino_spark_adjustments_prod_v1";
 
 export default function SparkAdjustmentsPage() {
+  const { adjustProductStock } = usePlatformStore();
   const [adjustments, setAdjustments] = useState<StockAdjustment[]>(ADJUSTMENTS);
   const [modalOpen, setModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -31,6 +34,16 @@ export default function SparkAdjustmentsPage() {
     reason: "",
   });
 
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SPARK_ADJUSTMENTS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setAdjustments(parsed);
+      }
+    } catch {}
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
@@ -41,17 +54,23 @@ export default function SparkAdjustmentsPage() {
     if (!newAdj.item.trim() || !newAdj.reason.trim()) return;
 
     const today = new Date().toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
+    const qtyDelta = Number(newAdj.qtyChange) || -1;
     const created: StockAdjustment = {
       id: `adj_${Date.now()}`,
       item: newAdj.item.trim(),
       location: newAdj.location,
       type: newAdj.type,
-      qtyChange: Number(newAdj.qtyChange) || -1,
+      qtyChange: qtyDelta,
       reason: newAdj.reason.trim(),
       date: today,
     };
 
-    setAdjustments([created, ...adjustments]);
+    const next = [created, ...adjustments];
+    setAdjustments(next);
+    try {
+      window.localStorage.setItem(SPARK_ADJUSTMENTS_KEY, JSON.stringify(next));
+    } catch {}
+    adjustProductStock(created.item, qtyDelta);
     setModalOpen(false);
     setNewAdj({
       item: "",

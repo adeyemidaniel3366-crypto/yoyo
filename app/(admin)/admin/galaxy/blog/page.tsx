@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, Plus, ArrowLeft, Eye, X, CheckCircle2 } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
+import { GALAXY_STORAGE_KEYS } from "@/lib/shop-data";
 
 interface Article {
   id: string;
@@ -26,6 +27,16 @@ export default function GalaxyBlogPage() {
     summary: "",
   });
 
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(GALAXY_STORAGE_KEYS.BLOG);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setArticles(parsed);
+      }
+    } catch {}
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
@@ -44,7 +55,11 @@ export default function GalaxyBlogPage() {
       views: 1,
     };
 
-    setArticles([created, ...articles]);
+    const next = [created, ...articles];
+    setArticles(next);
+    try {
+      window.localStorage.setItem(GALAXY_STORAGE_KEYS.BLOG, JSON.stringify(next));
+    } catch {}
     setModalOpen(false);
     setNewArt({ title: "", category: "Hardware Review", summary: "" });
     showToast(`Published article "${created.title}" to blog catalog!`);

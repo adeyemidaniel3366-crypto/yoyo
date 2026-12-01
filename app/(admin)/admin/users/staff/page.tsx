@@ -15,6 +15,7 @@ interface StaffAccess {
 }
 
 const STAFF: StaffAccess[] = [];
+const ADMIN_KEYCARDS_KEY = "zino_admin_keycards_prod_v1";
 
 export default function StaffAccessPage() {
   const [staff, setStaff] = useState<StaffAccess[]>(STAFF);
@@ -27,6 +28,23 @@ export default function StaffAccessPage() {
     pin: "1234",
     issuedDate: new Date().toISOString().slice(0, 10),
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(ADMIN_KEYCARDS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setStaff(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const persistKeycards = (next: StaffAccess[]) => {
+    setStaff(next);
+    try {
+      window.localStorage.setItem(ADMIN_KEYCARDS_KEY, JSON.stringify(next));
+    } catch {}
+  };
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -47,14 +65,14 @@ export default function StaffAccessPage() {
       issuedDate: newCard.issuedDate || new Date().toISOString().slice(0, 10),
     };
 
-    setStaff([created, ...staff]);
+    persistKeycards([created, ...staff]);
     setCardModalOpen(false);
     setNewCard({ name: "", position: "", branch: "HQ Victoria Island", pin: "1234", issuedDate: new Date().toISOString().slice(0, 10) });
     showToast(`Security Keycard ${created.accessCardId} issued to ${created.name}`);
   };
 
   const handleDeleteCard = (s: StaffAccess) => {
-    setStaff((prev) => prev.filter((item) => item.id !== s.id));
+    persistKeycards(staff.filter((item) => item.id !== s.id));
     showToast(`Revoked and deleted Keycard ${s.accessCardId} & PIN for ${s.name}`);
   };
 

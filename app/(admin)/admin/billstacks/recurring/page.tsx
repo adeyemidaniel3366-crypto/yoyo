@@ -19,6 +19,7 @@ interface RecurringProfile {
 }
 
 const PROFILES: RecurringProfile[] = [];
+const BILLSTACKS_ADMIN_RECURRING_KEY = "zino_billstacks_admin_recurring_prod_v1";
 
 export default function BillstacksRecurringPage() {
   const [profiles, setProfiles] = useState<RecurringProfile[]>(PROFILES);
@@ -31,14 +32,31 @@ export default function BillstacksRecurringPage() {
     frequency: "MONTHLY" as "MONTHLY" | "QUARTERLY" | "ANNUALLY",
   });
 
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BILLSTACKS_ADMIN_RECURRING_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setProfiles(parsed);
+      }
+    } catch {}
+  }, []);
+
+  const persistProfiles = (next: RecurringProfile[]) => {
+    setProfiles(next);
+    try {
+      window.localStorage.setItem(BILLSTACKS_ADMIN_RECURRING_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
   };
 
   const toggleStatus = (id: string) => {
-    setProfiles((prev) =>
-      prev.map((p) => {
+    persistProfiles(
+      profiles.map((p) => {
         if (p.id === id) {
           const nextState = !p.isActive;
           showToast(`Schedule for ${p.client} is now ${nextState ? "ACTIVE" : "PAUSED"}.`);
@@ -54,7 +72,11 @@ export default function BillstacksRecurringPage() {
     if (!newProfile.profileName.trim() || !newProfile.client.trim() || !newProfile.amountNaira.trim()) return;
 
     const amountKobo = Math.round(Number(newProfile.amountNaira) * 100);
-    const nextRun = "01 Dec 2026";
+    const nextRun = new Date(Date.now() + 30 * 86400000).toLocaleDateString("en-NG", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
 
     const created: RecurringProfile = {
       id: `rp_${Date.now()}`,
@@ -66,7 +88,7 @@ export default function BillstacksRecurringPage() {
       isActive: true,
     };
 
-    setProfiles([created, ...profiles]);
+    persistProfiles([created, ...profiles]);
     setModalOpen(false);
     setNewProfile({ profileName: "", client: "", amountNaira: "", frequency: "MONTHLY" });
     showToast(`Recurring profile "${created.profileName}" configured for ${created.client}.`);

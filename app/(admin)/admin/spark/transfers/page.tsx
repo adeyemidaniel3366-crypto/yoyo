@@ -19,6 +19,7 @@ interface StockTransfer {
 }
 
 const TRANSFERS: StockTransfer[] = [];
+const SPARK_TRANSFERS_KEY = "zino_spark_transfers_prod_v1";
 
 export default function SparkTransfersPage() {
   const [transfers, setTransfers] = useState<StockTransfer[]>(TRANSFERS);
@@ -30,6 +31,16 @@ export default function SparkTransfersPage() {
     item: "",
     qty: "5",
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SPARK_TRANSFERS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setTransfers(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -54,7 +65,11 @@ export default function SparkTransfersPage() {
       status: "COMPLETED",
     };
 
-    setTransfers([created, ...transfers]);
+    const next = [created, ...transfers];
+    setTransfers(next);
+    try {
+      window.localStorage.setItem(SPARK_TRANSFERS_KEY, JSON.stringify(next));
+    } catch {}
     setModalOpen(false);
     setNewTransfer({
       fromLocation: "Medical Road Shop",

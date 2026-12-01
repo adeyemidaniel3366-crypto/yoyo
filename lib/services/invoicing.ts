@@ -396,7 +396,7 @@ export async function createInvoicePaymentLink(
   const init = await initializePayment(
     {
       amountKobo: outstanding,
-      email: invoice.contact.email ?? "billing@zinoone.com",
+      email: invoice.contact.email ?? "zinosparkng@gmail.com",
       reference,
       callbackUrl: options.callbackUrl,
       metadata: { invoiceId: invoice.id, invoiceNo: invoice.invoiceNo, source },

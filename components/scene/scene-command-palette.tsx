@@ -38,8 +38,8 @@ export function SceneCommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     { id: "space-about", label: "About Zino company", category: "Navigation", href: "#about", icon: User },
     { id: "space-projects", label: "Explore Projects & Software", category: "Navigation", href: "#projects", icon: Layers },
     { id: "space-platforms", label: "Digital Platforms & Websites", category: "Navigation", href: "#platforms", icon: Globe },
-    { id: "action-copy-email", label: "Copy Email (adeyemiZino3366@gmail.com)", category: "Quick Action", href: "action:copy-email", icon: Mail },
-    { id: "app-admin", label: "Zino One Unified Operations Core", category: "Live Applications", href: "/admin", icon: Terminal },
+    { id: "action-copy-email", label: "Copy Email (zinosparkng@gmail.com)", category: "Quick Action", href: "action:copy-email", icon: Mail },
+    { id: "app-admin", label: "Ziontrics Unified Operations Core", category: "Live Applications", href: "/admin", icon: Terminal },
     { id: "app-shop", label: "Device Galaxy Electronics E-Commerce", category: "Live Applications", href: "/shop", icon: ShoppingBag },
     { id: "app-apartments", label: "Zino Luxury Apartments Hotel PMS", category: "Live Applications", href: "/apartments", icon: Building2 },
     { id: "app-builders", label: "Top Builders Materials Dispatch", category: "Live Applications", href: "/builders", icon: HardHat },
@@ -209,7 +209,7 @@ export function SceneCommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             <span>↑↓ Navigate</span>
             <span>↵ Select</span>
           </div>
-          <span className="text-[#EB4203] font-semibold">zino one Navigation</span>
+          <span className="text-[#EB4203] font-semibold">Ziontrics Navigation</span>
         </div>
       </div>
     </div>

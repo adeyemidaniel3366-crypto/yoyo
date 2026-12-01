@@ -19,20 +19,21 @@ import {
 import { ServiceSlug } from "@/lib/constants";
 import { usePlatformStore } from "@/lib/platform-store";
 import { formatCurrency } from "@/lib/money";
+import { getGalaxyCoupons } from "@/lib/shop-data";
 import { startOnlinePayment, usePaymentConfig, type ClientGatewayId } from "@/lib/payments/client";
 
 export default function ShopCheckoutPage() {
   const router = useRouter();
-  const { cartItems, clearCart, updateCartQty, removeFromCart, recordTransaction } = usePlatformStore();
+  const { cartItems, clearCart, updateCartQty, removeFromCart, recordTransaction, adjustProductStock } = usePlatformStore();
 
   const [formData, setFormData] = useState({
-    fullName: "Chief Babatunde Balogun",
-    phone: "+234 803 456 7890",
-    email: "babatunde.balogun@gmail.com",
-    address: "Plot 14, Admiralty Way, Lekki Phase 1",
+    fullName: "",
+    phone: "",
+    email: "",
+    address: "",
     city: "Lagos",
     state: "Lagos State",
-    notes: "Please call before dispatching.",
+    notes: "",
   });
 
   const [shippingMethod, setShippingMethod] = useState<"STANDARD" | "EXPRESS">("EXPRESS");
@@ -53,17 +54,43 @@ export default function ShopCheckoutPage() {
     subtotalKobo >= 10000000 ? 0 : shippingMethod === "EXPRESS" ? 450000 : 350000;
   const totalKobo = Math.max(0, subtotalKobo + vatKobo + shippingKobo - discountKobo);
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     setCouponError(null);
     const code = couponCode.trim().toUpperCase();
-    if (code === "ZINO2026" || code === "WELCOME10") {
-      const discount = Math.round(subtotalKobo * 0.1);
+    if (!code) return;
+
+    // 1. Check active coupons created in Admin > Galaxy > Coupons
+    const adminCoupons = getGalaxyCoupons();
+    const matched = adminCoupons.find((c) => c.code.toUpperCase() === code && c.active);
+    if (matched) {
+      if (matched.minSpendKobo > 0 && subtotalKobo < matched.minSpendKobo) {
+        setCouponError(`Minimum spend of ${matched.minSpend} required for coupon "${code}".`);
+        return;
+      }
+      const pct = matched.discountPct || Number(String(matched.discount).replace(/[^0-9.]/g, "")) || 10;
+      const discount = Math.round(subtotalKobo * (pct / 100));
       setDiscountKobo(discount);
       setCouponApplied(true);
-    } else {
-      setCouponError("Invalid coupon code. Try 'ZINO2026' for 10% off!");
+      return;
     }
+
+    // 2. Try backend coupon validation endpoint
+    try {
+      const res = await fetch("/api/galaxy/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotalKobo }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.ok && json?.data?.discountKobo) {
+        setDiscountKobo(Number(json.data.discountKobo));
+        setCouponApplied(true);
+        return;
+      }
+    } catch {}
+
+    setCouponError("Invalid or expired coupon code.");
   };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -118,9 +145,27 @@ export default function ShopCheckoutPage() {
 
     const orderRef = serverOrderNo || `DG-${Math.floor(100000 + Math.random() * 900000)}`;
 
+    // Deduct ordered quantities from catalog stock
+    cartItems.forEach((item) => {
+      adjustProductStock(item.sku || item.productId, -item.qty);
+    });
+
+    // Record to platform store BEFORE redirecting so callback verification can mark it PAID
+    const inv = recordTransaction({
+      source: ServiceSlug.GALAXY,
+      activityType: "ORDER",
+      activitySummary: `Device Galaxy Online Order — ${cartItems.map((c) => `${c.qty}× ${c.name}`).join(", ")}`,
+      invoiceNo: orderRef,
+      customer: formData.fullName,
+      amountKobo: totalKobo,
+      location: "Galaxy Online (Lagos Dispatch)",
+      status: paymentMethod === "CARD" ? "PENDING" : paymentMethod === "COD" ? "PENDING" : "PAID",
+    });
+
     // If customer selected Card/Online payment, direct them immediately to the gateway
     if (paymentMethod === "CARD") {
       try {
+        clearCart();
         await startOnlinePayment({
           gateway: selectedGateway,
           source: ServiceSlug.GALAXY,
@@ -135,7 +180,6 @@ export default function ShopCheckoutPage() {
             returnPath: "/shop",
           },
         });
-        clearCart();
         return;
       } catch (err: any) {
         setOrderError(err.message || "Failed to initialize online payment.");
@@ -143,18 +187,6 @@ export default function ShopCheckoutPage() {
         return;
       }
     }
-
-    // Record to platform store
-    const inv = recordTransaction({
-      source: ServiceSlug.GALAXY,
-      activityType: "ORDER",
-      activitySummary: `Device Galaxy Online Order — ${cartItems.map((c) => c.name).join(", ")}`,
-      invoiceNo: orderRef,
-      customer: formData.fullName,
-      amountKobo: totalKobo,
-      location: "Galaxy Online (Lagos Dispatch)",
-      status: paymentMethod === "COD" ? "PENDING" : "PAID",
-    });
 
     const completed = {
       orderNo: inv.invoiceNo,
@@ -535,6 +567,15 @@ export default function ShopCheckoutPage() {
                         </button>
                       ))}
                   </div>
+                </div>
+              )}
+
+              {paymentMethod === "TRANSFER" && (
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs space-y-1 text-blue-900">
+                  <p className="font-bold">Official Bank Account for Transfers:</p>
+                  <p>Bank: <strong>Zenith Bank PLC</strong></p>
+                  <p>Account Name: <strong>Zino Group Holdings Ltd</strong></p>
+                  <p className="text-[11px] text-blue-700">Include your phone number or order reference in the transfer narration.</p>
                 </div>
               )}
             </div>

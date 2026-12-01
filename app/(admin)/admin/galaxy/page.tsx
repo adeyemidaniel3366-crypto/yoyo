@@ -23,11 +23,16 @@ import { SourceBadge } from "@/components/ui/source-badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatCurrency } from "@/lib/money";
 import { usePlatformStore } from "@/lib/platform-store";
-import { GALAXY_CATEGORIES } from "@/lib/shop-data";
+import { GALAXY_CATEGORIES, getGalaxyCategories } from "@/lib/shop-data";
 
 export default function DeviceGalaxyDashboardPage() {
   const { products: storeProducts, invoices } = usePlatformStore();
   const [liveOrders, setLiveOrders] = useState<any[] | null>(null);
+  const [galaxyCategories, setGalaxyCategories] = useState<string[]>([...GALAXY_CATEGORIES]);
+
+  useEffect(() => {
+    setGalaxyCategories(getGalaxyCategories());
+  }, []);
 
   // Filter products belonging to Galaxy
   const galaxyProducts = useMemo(
@@ -198,7 +203,7 @@ export default function DeviceGalaxyDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          {GALAXY_CATEGORIES.map((cat) => {
+          {galaxyCategories.map((cat) => {
             const count = categoryCounts[cat] || 0;
             return (
               <div

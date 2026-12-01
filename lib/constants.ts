@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
-// Zino One — Platform Constants (Locked Spec)
+// Ziontrics — Platform Constants (Locked Spec)
 // ---------------------------------------------------------------------------
 
 export const PLATFORM_NAME =
-  process.env.NEXT_PUBLIC_PLATFORM_NAME || "Zino One";
+  process.env.NEXT_PUBLIC_PLATFORM_NAME || "Ziontrics";
 
 // ---------------------------------------------------------------------------
 // Service slugs (Locked)

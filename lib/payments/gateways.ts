@@ -74,7 +74,7 @@ export async function initializeStripePayment(
   form.set("metadata[reference]", params.reference);
   form.set("line_items[0][price_data][currency]", currency.toLowerCase());
   form.set("line_items[0][price_data][unit_amount]", String(unitAmount));
-  form.set("line_items[0][price_data][product_data][name]", `Zino One Payment (${params.reference})`);
+  form.set("line_items[0][price_data][product_data][name]", `Ziontrics Payment (${params.reference})`);
   form.set("line_items[0][quantity]", "1");
 
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
@@ -293,7 +293,7 @@ export async function initializeRazorpayPayment(
       amount: minor,
       currency,
       reference_id: params.reference,
-      description: `Zino One Payment (${params.reference})`,
+      description: `Ziontrics Payment (${params.reference})`,
       customer: { email: params.email },
       callback_url: params.callbackUrl ?? buildCallbackUrl("RAZORPAY", params.reference),
       callback_method: "get",

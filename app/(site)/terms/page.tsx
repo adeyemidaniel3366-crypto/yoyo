@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ArrowLeft, Shield, FileText } from "lucide-react";
 
 export const metadata = {
-  title: "Terms of Service — Zino One Unified Platform",
-  description: "Terms of service, rental rules, warranties, and commercial policies across Zino One subsidiaries.",
+  title: "Terms of Service — Ziontrics Unified Platform",
+  description: "Terms of service, rental rules, warranties, and commercial policies across Ziontrics subsidiaries.",
 };
 
 export default function TermsPage() {
@@ -17,7 +17,7 @@ export default function TermsPage() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Zino One Hub</span>
+            <span>Return to Ziontrics Hub</span>
           </Link>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
@@ -25,7 +25,7 @@ export default function TermsPage() {
             </div>
             <div>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Terms of Service</h1>
-              <p className="text-xs text-slate-500">Last updated: November 2026 · Zino Group Nigeria</p>
+              <p className="text-xs text-slate-500">Last updated: November 2026 · Ziontrics Nigeria · zinosparkng@gmail.com · +234 703 465 3678</p>
             </div>
           </div>
         </div>
@@ -34,7 +34,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="text-base font-extrabold text-slate-900">1. Platform Scope</h2>
             <p>
-              These Terms of Service govern your use of the Zino One unified platform and all six operating subsidiaries: <strong>Zino Spark</strong>, <strong>Device Galaxy</strong>, <strong>Zino Luxury Apartments</strong>, <strong>Top Builders Best Materials</strong>, <strong>Billstacks Accounting</strong>, and <strong>Zino Visitor Management</strong>.
+              These Terms of Service govern your use of the Ziontrics unified platform and all six operating subsidiaries: <strong>Zino Spark</strong>, <strong>Device Galaxy</strong>, <strong>Zino Luxury Apartments</strong>, <strong>Top Builders Best Materials</strong>, <strong>Billstacks Accounting</strong>, and <strong>Zino Visitor Management</strong>.
             </p>
           </section>
 

@@ -18,6 +18,7 @@ import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatCurrency } from "@/lib/money";
+import { usePlatformStore } from "@/lib/platform-store";
 
 interface DaySaleRecord {
   id: string;
@@ -49,10 +50,53 @@ interface DaySheet {
 const DEFAULT_DAYS: DaySheet[] = [];
 
 export default function DailySalesBookPage() {
+  const { invoices } = usePlatformStore();
   const [viewMode, setViewMode] = useState<"cards" | "ledger">("cards");
-  const [expandedDay, setExpandedDay] = useState<string | null>("2026-11-18");
-  const [dayList, setDayList] = useState<DaySheet[]>(DEFAULT_DAYS);
+  const [expandedDay, setExpandedDay] = useState<string | null>(null);
+  const [closedMap, setClosedMap] = useState<Record<string, boolean>>({});
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const dayList: DaySheet[] = React.useMemo(() => {
+    const buildersSales = invoices.filter(
+      (i) => i.source === ServiceSlug.BUILDERS && (i.activityType === "SALE" || i.activityType === "ORDER")
+    );
+    const byDate: Record<string, DaySaleRecord[]> = {};
+    buildersSales.forEach((inv) => {
+      const d = inv.createdAt || new Date().toISOString().slice(0, 10);
+      if (!byDate[d]) byDate[d] = [];
+      const amtNaira = Math.round((inv.amountKobo || 0) / 100);
+      const isPaid = inv.status === "PAID" || inv.status === "CONFIRMED";
+      byDate[d].push({
+        id: inv.id,
+        invoiceNo: inv.invoiceNo,
+        time: "Recorded",
+        customer: inv.customer,
+        items: [{ name: inv.activitySummary, qty: 1, unit: "lot", total: amtNaira }],
+        total: amtNaira,
+        paid: isPaid ? amtNaira : 0,
+        outstanding: isPaid ? 0 : amtNaira,
+        status: inv.status,
+        paymentMethod: "CASH / POS",
+        signedBy: "Yard Desk",
+      });
+    });
+
+    return Object.entries(byDate).map(([date, sales]) => {
+      const income = sales.reduce((s, r) => s + r.total, 0);
+      const cashReceived = sales.reduce((s, r) => s + r.paid, 0);
+      return {
+        date,
+        salesCount: sales.length,
+        income,
+        expenses: 0,
+        cashReceived,
+        transferred: 0,
+        balance: cashReceived,
+        isClosed: Boolean(closedMap[date]),
+        sales,
+      };
+    });
+  }, [invoices, closedMap]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -60,9 +104,7 @@ export default function DailySalesBookPage() {
   };
 
   const handleCloseDay = (dateStr: string) => {
-    setDayList((prev) =>
-      prev.map((d) => (d.date === dateStr ? { ...d, isClosed: true } : d))
-    );
+    setClosedMap((prev) => ({ ...prev, [dateStr]: true }));
     showToast(`Daily sales book for ${dateStr} reconciled and locked.`);
   };
 

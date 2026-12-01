@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
+import { getApartmentBookings, APARTMENT_STORAGE_KEYS } from "@/lib/apartments-data";
+import { usePlatformStore } from "@/lib/platform-store";
 
 interface Guest {
   id: string;
@@ -28,13 +30,75 @@ interface Guest {
   supportStatus?: "OPEN" | "RESOLVED";
 }
 
-const GUESTS: Guest[] = [];
-
 export default function ApartmentGuestsPage() {
-  const [guests, setGuests] = useState<Guest[]>(GUESTS);
+  const { invoices } = usePlatformStore();
+  const [bookings, setBookings] = useState(() => getApartmentBookings());
+  const [ticketState, setTicketState] = useState<Record<string, "OPEN" | "RESOLVED">>({});
   const [search, setSearch] = useState("");
   const [selectedGuest, setSelectedGuest] = useState<Guest | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const refresh = () => setBookings(getApartmentBookings());
+    window.addEventListener("zino_apartments_bookings_update", refresh);
+    try {
+      const raw = window.localStorage.getItem(APARTMENT_STORAGE_KEYS.GUEST_TICKETS);
+      if (raw) setTicketState(JSON.parse(raw));
+    } catch {}
+    return () => window.removeEventListener("zino_apartments_bookings_update", refresh);
+  }, []);
+
+  const guests: Guest[] = React.useMemo(() => {
+    const map = new Map<string, Guest>();
+    bookings.forEach((b) => {
+      const key = (b.guestEmail || b.guestName || b.id).toLowerCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.totalStays += 1;
+      } else {
+        map.set(key, {
+          id: b.id,
+          name: b.guestName,
+          phone: b.guestPhone || "",
+          email: b.guestEmail || "",
+          totalStays: 1,
+          lastStay: `${b.suiteName} (${b.checkIn})`,
+          supportTicket: b.specialRequests || undefined,
+          supportStatus: ticketState[b.id] || (b.specialRequests ? "OPEN" : undefined),
+        });
+      }
+    });
+
+    invoices
+      .filter((i) => i.source === ServiceSlug.APARTMENTS)
+      .forEach((inv) => {
+        const key = (inv.customer || inv.id).toLowerCase();
+        if (!Array.from(map.values()).some((g) => g.name.toLowerCase() === key)) {
+          map.set(key, {
+            id: inv.id,
+            name: inv.customer,
+            phone: "",
+            email: "",
+            totalStays: 1,
+            lastStay: inv.createdAt,
+          });
+        }
+      });
+
+    return Array.from(map.values());
+  }, [bookings, invoices, ticketState]);
+
+  const setGuests = (updater: (prev: Guest[]) => Guest[]) => {
+    const nextList = updater(guests);
+    const nextTickets: Record<string, "OPEN" | "RESOLVED"> = { ...ticketState };
+    nextList.forEach((g) => {
+      if (g.supportStatus) nextTickets[g.id] = g.supportStatus;
+    });
+    setTicketState(nextTickets);
+    try {
+      window.localStorage.setItem(APARTMENT_STORAGE_KEYS.GUEST_TICKETS, JSON.stringify(nextTickets));
+    } catch {}
+  };
 
   const showToast = (msg: string) => {
     setToastMsg(msg);

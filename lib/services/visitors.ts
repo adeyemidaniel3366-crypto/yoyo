@@ -112,7 +112,7 @@ export async function sendPreRegisterInvite(ctx: ServiceContext, id: string) {
   if (contact?.email) {
     const rendered = renderEmailTemplate("visitor-invite", ServiceSlug.VISITORS, {
       visitorName: contact.name,
-      hostName: host?.contact.name ?? "Zino One Reception",
+      hostName: host?.contact.name ?? "Ziontrics Reception",
       visitDate: formatDateOnly(preReg.visitDate),
       checkInUrl,
     });
@@ -121,7 +121,7 @@ export async function sendPreRegisterInvite(ctx: ServiceContext, id: string) {
   if (contact?.phone) {
     void sendSms(
       contact.phone,
-      `Your Zino One visitor pass for ${formatDateOnly(preReg.visitDate)}: ${checkInUrl}`
+      `Your Ziontrics visitor pass for ${formatDateOnly(preReg.visitDate)}: ${checkInUrl}`
     );
   }
 

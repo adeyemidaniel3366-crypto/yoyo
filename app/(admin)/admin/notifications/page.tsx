@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ServiceSlug } from "@/lib/constants";
 import { SourceBadge } from "@/components/ui/source-badge";
+import { usePlatformStore } from "@/lib/platform-store";
 
 interface NotificationItem {
   id: string;
@@ -27,24 +28,73 @@ interface NotificationItem {
   type: "ORDER" | "BOOKING" | "ALERT" | "PAYMENT" | "VISITOR";
 }
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
+const ADMIN_NOTIF_STATE_KEY = "zino_admin_notifications_state_prod_v1";
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const { invoices } = usePlatformStore();
+  const [readIds, setReadIds] = useState<string[]>([]);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(ADMIN_NOTIF_STATE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.readIds)) setReadIds(parsed.readIds);
+        if (Array.isArray(parsed?.deletedIds)) setDeletedIds(parsed.deletedIds);
+      }
+    } catch {}
+  }, []);
+
+  const persistState = (nextRead: string[], nextDeleted: string[]) => {
+    setReadIds(nextRead);
+    setDeletedIds(nextDeleted);
+    try {
+      window.localStorage.setItem(
+        ADMIN_NOTIF_STATE_KEY,
+        JSON.stringify({ readIds: nextRead, deletedIds: nextDeleted })
+      );
+    } catch {}
   };
 
-  const toggleRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n))
+  const notifications: NotificationItem[] = React.useMemo(() => {
+    return invoices
+      .filter((inv) => !deletedIds.includes(inv.id))
+      .map((inv) => ({
+        id: inv.id,
+        source: inv.source,
+        title: `${inv.activityType} · ${inv.invoiceNo}`,
+        message: `${inv.activitySummary} (${inv.customer}) — ${inv.amountDisplay}`,
+        time: inv.createdAt,
+        read: readIds.includes(inv.id),
+        type:
+          inv.activityType === "BOOKING"
+            ? "BOOKING"
+            : inv.activityType === "VISIT"
+            ? "VISITOR"
+            : inv.activityType === "PAYMENT"
+            ? "PAYMENT"
+            : "ORDER",
+      }));
+  }, [invoices, readIds, deletedIds]);
+
+  const markAllRead = () => {
+    persistState(
+      Array.from(new Set([...readIds, ...notifications.map((n) => n.id)])),
+      deletedIds
     );
   };
 
+  const toggleRead = (id: string) => {
+    const nextRead = readIds.includes(id)
+      ? readIds.filter((r) => r !== id)
+      : [...readIds, id];
+    persistState(nextRead, deletedIds);
+  };
+
   const deleteNotification = (id: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    persistState(readIds, Array.from(new Set([...deletedIds, id])));
   };
 
   const filtered = notifications.filter((n) => (filter === "UNREAD" ? !n.read : true));

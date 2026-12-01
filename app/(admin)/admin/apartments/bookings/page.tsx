@@ -20,7 +20,8 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable, ColumnDef } from "@/components/ui/data-table";
 import { StatCard } from "@/components/ui/stat-card";
 import { formatCurrency } from "@/lib/money";
-import { getApartmentBookings } from "@/lib/apartments-data";
+import { getApartmentBookings, updateApartmentBooking } from "@/lib/apartments-data";
+import { updatePlatformInvoiceStatus } from "@/lib/platform-store";
 
 interface BookingRecord {
   id: string;
@@ -51,8 +52,16 @@ export default function ApartmentsBookingsPage() {
       checkOut: b.checkOut,
       nights: b.nights,
       totalKobo: b.totalKobo,
-      status: (b.paymentStatus === "PAID" ? "CONFIRMED" : "CONFIRMED") as BookingRecord["status"],
-      paymentStatus: (b.paymentStatus === "PAID" ? "PAID" : "UNPAID") as BookingRecord["paymentStatus"],
+      status: (b.stayStatus === "CHECKED_IN"
+        ? "CHECKED_IN"
+        : b.stayStatus === "CHECKED_OUT"
+        ? "CHECKED_OUT"
+        : b.stayStatus === "CANCELLED" || b.paymentStatus === "CANCELLED" || b.paymentStatus === "FAILED"
+        ? "CANCELLED"
+        : "CONFIRMED") as BookingRecord["status"],
+      paymentStatus: (b.paymentStatus === "PAID" || b.paymentStatus === "CONFIRMED"
+        ? "PAID"
+        : "UNPAID") as BookingRecord["paymentStatus"],
     }));
 
     fetch("/api/apartments/bookings")
@@ -90,6 +99,22 @@ export default function ApartmentsBookingsPage() {
   const handleBookingAction = async (bookingRef: string, action: "check-in" | "check-out" | "cancel") => {
     setActionLoading(bookingRef);
     setActionFeedback(null);
+
+    // Update local booking storage immediately so offline/client bookings respond right away
+    const mappedStay =
+      action === "check-in"
+        ? "CHECKED_IN"
+        : action === "check-out"
+        ? "CHECKED_OUT"
+        : "CANCELLED";
+    const localUpdated = updateApartmentBooking(bookingRef, {
+      stayStatus: mappedStay,
+      ...(action === "cancel" ? { paymentStatus: "CANCELLED" } : {}),
+    });
+    if (action === "cancel") {
+      updatePlatformInvoiceStatus(bookingRef, "CANCELLED");
+    }
+
     try {
       const payload =
         action === "cancel"
@@ -103,11 +128,17 @@ export default function ApartmentsBookingsPage() {
       const json = await res.json().catch(() => ({}));
       if (res.ok && json?.ok) {
         fetchBookings();
+      } else if (localUpdated) {
+        fetchBookings();
       } else {
         setActionFeedback(json?.error?.message || `Could not complete ${action} on ${bookingRef}.`);
       }
     } catch {
-      setActionFeedback(`Network error updating booking ${bookingRef}.`);
+      if (localUpdated) {
+        fetchBookings();
+      } else {
+        setActionFeedback(`Network error updating booking ${bookingRef}.`);
+      }
     } finally {
       setActionLoading(null);
     }

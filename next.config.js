@@ -12,7 +12,7 @@ const securityHeaders = [
   },
   {
     key: "X-Frame-Options",
-    value: "DENY",
+    value: "SAMEORIGIN",
   },
   {
     key: "Referrer-Policy",
@@ -35,8 +35,8 @@ const securityHeaders = [
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https:",
       "connect-src 'self' https://api.paystack.co https://api.flutterwave.com https://api.stripe.com https://api-m.paypal.com https://api-m.sandbox.paypal.com https://api.razorpay.com https://api.ng.termii.com",
-      "frame-src 'self' https://checkout.paystack.com https://checkout.flutterwave.com https://js.stripe.com https://checkout.stripe.com https://www.paypal.com https://www.sandbox.paypal.com https://api.razorpay.com",
-      "frame-ancestors 'none'",
+      "frame-src 'self' https:",
+      "frame-ancestors 'self'",
     ].join("; "),
   },
 ];

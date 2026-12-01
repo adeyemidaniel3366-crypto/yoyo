@@ -19,6 +19,7 @@ interface SparkExpense {
 }
 
 const EXPENSES: SparkExpense[] = [];
+const SPARK_EXPENSES_KEY = "zino_spark_expenses_prod_v1";
 
 export default function SparkExpensesPage() {
   const { recordTransaction } = usePlatformStore();
@@ -32,6 +33,16 @@ export default function SparkExpensesPage() {
     amountNaira: "",
     date: new Date().toISOString().slice(0, 10),
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SPARK_EXPENSES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setExpenses(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -55,7 +66,11 @@ export default function SparkExpensesPage() {
       date: expDate,
     };
 
-    setExpenses([created, ...expenses]);
+    const next = [created, ...expenses];
+    setExpenses(next);
+    try {
+      window.localStorage.setItem(SPARK_EXPENSES_KEY, JSON.stringify(next));
+    } catch {}
 
     recordTransaction({
       source: ServiceSlug.SPARK,

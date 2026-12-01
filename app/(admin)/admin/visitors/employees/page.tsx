@@ -17,6 +17,7 @@ interface Employee {
 }
 
 const EMPLOYEES: Employee[] = [];
+const VISITORS_EMPLOYEES_KEY = "zino_visitors_employees_prod_v1";
 
 export default function VisitorsEmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>(EMPLOYEES);
@@ -30,6 +31,16 @@ export default function VisitorsEmployeesPage() {
     email: "",
     extension: "Ext. 501",
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(VISITORS_EMPLOYEES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setEmployees(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -50,7 +61,11 @@ export default function VisitorsEmployeesPage() {
       extension: newEmp.extension.trim(),
     };
 
-    setEmployees([...employees, created]);
+    const next = [...employees, created];
+    setEmployees(next);
+    try {
+      window.localStorage.setItem(VISITORS_EMPLOYEES_KEY, JSON.stringify(next));
+    } catch {}
     setModalOpen(false);
     setNewEmp({
       name: "",

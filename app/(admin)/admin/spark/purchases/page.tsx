@@ -21,9 +21,10 @@ interface SparkPurchase {
 }
 
 const PURCHASES: SparkPurchase[] = [];
+const SPARK_PURCHASES_KEY = "zino_spark_purchases_prod_v1";
 
 export default function SparkPurchasesPage() {
-  const { recordTransaction } = usePlatformStore();
+  const { recordTransaction, adjustProductStock } = usePlatformStore();
   const [purchases, setPurchases] = useState<SparkPurchase[]>(PURCHASES);
   const [modalOpen, setModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -34,6 +35,16 @@ export default function SparkPurchasesPage() {
     costNaira: "",
     location: "Medical Road",
   });
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SPARK_PURCHASES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setPurchases(parsed);
+      }
+    } catch {}
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -59,7 +70,12 @@ export default function SparkPurchasesPage() {
       location: newPo.location,
     };
 
-    setPurchases([created, ...purchases]);
+    const next = [created, ...purchases];
+    setPurchases(next);
+    try {
+      window.localStorage.setItem(SPARK_PURCHASES_KEY, JSON.stringify(next));
+    } catch {}
+    adjustProductStock(created.item, created.qty);
 
     recordTransaction({
       source: ServiceSlug.SPARK,
